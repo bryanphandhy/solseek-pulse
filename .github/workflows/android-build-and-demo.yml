@@ -21,12 +21,15 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Generate Release Signing Keystore & Make Gradlew Executable
+      - name: Accept Android SDK Licenses & Check Environment
         run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           chmod +x gradlew
+          ls -la $ANDROID_HOME/platforms || true
+          echo "KVM:" && ls -la /dev/kvm || true
+
+      - name: Generate Release Signing Keystore
+        run: |
           keytool -genkeypair -v -keystore solseek-release.jks -alias solseek \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -storepass solseek2026 -keypass solseek2026 \
@@ -67,26 +70,18 @@ jobs:
             adb shell settings put global transition_animation_scale 1.0
 
             mkdir -p artifacts/emu_media
-            # Record video (Android screenrecord limit 180s -> run 2 clips or 1 clean ~95s full end-to-end flow!)
             adb shell "screenrecord --size 720x1280 --bit-rate 2500000 --time-limit 95 /sdcard/solseek_demo.mp4" &
             REC_PID=$!
             sleep 2
 
-            # Launch SolSeek Pulse main screen
             adb shell am start -n com.solseek_probe/.MainActivity
             sleep 5
             adb exec-out screencap -p > artifacts/emu_media/01_wallet_market_pulse.png
-
-            # Grant notifications permission cleanly if needed & refresh prices
             adb shell pm grant com.solseek_probe android.permission.POST_NOTIFICATIONS || true
 
-            # Trigger Seeker Connect MWA flow with FakeWallet installed!
-            adb shell am start -n com.solseek_probe/.MainActivity
-            sleep 2
-            # Use uiautomator dump to locate exact coordinates of interactive Compose controls
-            adb shell uiautomator dump /sdcard/ui.xml >/dev/null && adb shell cat /sdcard/ui.xml > artifacts/emu_media/ui1.xml || true
             python3 - << 'PY'
             import re, subprocess, time, xml.etree.ElementTree as ET
+
             def tap_text(substr):
                 subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], check=True)
                 xml_str = subprocess.check_output(["adb", "shell", "cat", "/sdcard/ui.xml"]).decode("utf-8", errors="replace")
@@ -104,10 +99,8 @@ jobs:
                 print(f"NOT FOUND: {substr}")
                 return False
 
-            # 1. Connect Wallet via Seeker Connect -> FakeWallet dialog / intent
             if tap_text("Connect"):
                 time.sleep(3)
-                # If chooser or Seeker Connect dialog or FakeWallet Associate button appears, tap it!
                 for _ in range(3):
                     subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/02_mwa_connect_dialog.png", "wb"))
                     if tap_text("Authorize") or tap_text("Approve") or tap_text("Connect") or tap_text("Fake"):
@@ -116,16 +109,13 @@ jobs:
                         break
                 time.sleep(2)
 
-            # Screenshot connected wallet + live CoinGecko spot
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/03_connected_state.png", "wb"))
 
-            # 2. Test Sign Solana Tx or Sign Msg if connected
             if tap_text("Sign Solana Tx"):
                 time.sleep(3)
                 tap_text("Approve") or tap_text("Sign") or tap_text("Authorize")
                 time.sleep(3)
 
-            # 3. Switch to Scan Safety tab & check BONK / JUP
             tap_text("Scan Safety")
             time.sleep(3)
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/04_scan_safety.png", "wb"))
@@ -133,13 +123,11 @@ jobs:
             time.sleep(4)
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/05_scan_jup.png", "wb"))
 
-            # 4. Switch to Push Alerts tab & fire real Android Notification
             tap_text("Push Alerts")
             time.sleep(3)
             tap_text("Send Live Push Alert")
             time.sleep(3)
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/06_push_alerts.png", "wb"))
-            # Pull down notification shade so real Android notification is visible on video!
             subprocess.run(["adb", "shell", "cmd", "statusbar", "expand-notifications"], check=False)
             time.sleep(4)
             subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/07_android_notification.png", "wb"))
@@ -147,7 +135,6 @@ jobs:
             time.sleep(2)
             PY
 
-            # Stop recording cleanly via SIGINT on device
             adb shell pkill -2 screenrecord || true
             sleep 4
             wait $REC_PID || true

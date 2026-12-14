@@ -5,12 +5,12 @@ plugins {
 
 android {
     namespace = "com.solseek_probe"
-    compileSdk = 37
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.solseek_probe"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 35
         versionCode = 1
         versionName = "1.0"
 
