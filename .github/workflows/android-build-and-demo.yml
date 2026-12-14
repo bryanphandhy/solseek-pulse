@@ -26,8 +26,8 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" "build-tools;36.0.0" || true
           chmod +x gradlew
-          ls -la $ANDROID_HOME/platforms || true
-          echo "KVM:" && ls -la /dev/kvm || true
+          echo "ENABLE_KVM_GROUP" && ls -la /dev/kvm || true
+          sudo chmod 666 /dev/kvm || true
 
       - name: Generate Release Signing Keystore
         run: |
@@ -56,11 +56,12 @@ jobs:
       - name: Check KVM Availability & Record Real Android Emulator + FakeWallet Walkthrough
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 29
+          target: default
           arch: x86_64
           profile: pixel_6
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-linux-hw-accel: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048
           disable-animations: true
           script: |
             set -e
