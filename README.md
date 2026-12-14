@@ -1,10 +1,17 @@
 # SolSeek Pulse — Native Android CoinGecko & Seeker Connect App
 
 **Track:** CoinGecko *Long Tail* Hackathon — **Seeker Mobile Apps**  
-**Installable Release APK:** *(Uploaded automatically by CI at [GitHub Releases v1.0.0](https://github.com/bryanphandhy/solseek-pulse/releases/tag/v1.0.0))*  
+**Installable Signed Release APK (v1.0.0):** [Download SolSeekPulse-v1.0.0-release.apk](https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-release.apk) ([Release v1.0.0](https://github.com/bryanphandhy/solseek-pulse/releases/tag/v1.0.0))  
+**Narrated 720p Emulator + FakeWallet MWA Demo (72s):** https://solseek-backend.vercel.app/demo.html ([Direct HD MP4](https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-showcase-hd.mp4))  
 **Zero-Key CoinGecko Backend Proxy:** https://solseek-backend.vercel.app/ (`GET /api/pulse?action=spot|alerts|scan|wallet|tx`)  
 **Built From Official Solana Mobile Template:** `kotlin-compose-minimal` (`com.solanamobile:seeker-connect` + Mobile Wallet Adapter + Jetpack Compose)  
 **License:** MIT · **API Keys Bundled in APK:** **`0`** (Strict zero-key architecture)
+
+## Real Android Emulator & FakeWallet MWA Flow Screenshots
+
+| Wallet & SKR Pulse | FakeWallet Authorize | Sign Solana Tx (MWA) | Signed 200B Result | Scan JUP 100/100 | Android Push Shade |
+|---|---|---|---|---|---|
+| ![Home](docs/screenshots/01_wallet_market_pulse.png) | ![Auth](docs/screenshots/02_mwa_connect_0.png) | ![Sign](docs/screenshots/03b_mwa_sign_dialog_0.png) | ![Signed](docs/screenshots/03c_after_sign_tx.png) | ![Scan](docs/screenshots/05_scan_jup.png) | ![Push](docs/screenshots/07_android_notification.png) |
 
 > *"Native mobile intelligence in your pocket — verified before you tap."*  
 > **SolSeek Pulse** turns **CoinGecko API & CoinGecko Onchain** data into native Android capabilities that only make sense on a phone:

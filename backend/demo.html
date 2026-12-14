@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolSeek Pulse v1.0.0 — Emulator MWA Demo &amp; APK Release</title>
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569; --green: #4b9c1f; --border: #e2e8f0; }
+    * { box-sizing: border-box; }
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    .wrap { max-width: 1040px; margin: 28px auto; padding: 0 18px 48px; }
+    .top { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 22px 24px; box-shadow: 0 2px 12px rgba(15,23,42,.04); }
+    .pill { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #ecfdf5; color: #15803d; font-weight: 700; font-size: 12px; letter-spacing: .02em; }
+    h1 { margin: 10px 0 6px; font-size: 26px; }
+    .sub { margin: 0 0 16px; color: var(--muted); font-size: 15px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+    .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: #fff; cursor: pointer; }
+    .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    .player-card { margin-top: 18px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; box-shadow: 0 4px 18px rgba(15,23,42,.05); }
+    video { width: 100%; border-radius: 12px; background: #0f172a; aspect-ratio: 16/9; display: block; }
+    .chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; margin-top: 14px; }
+    .ch { text-align: left; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); background: #f8fafc; cursor: pointer; font-size: 13px; color: var(--ink); }
+    .ch strong { display: block; color: var(--green); font-size: 12px; }
+    .ch:hover { border-color: var(--green); background: #f1f8eb; }
+    .meta { margin-top: 14px; font-size: 13px; color: var(--muted); }
+    .meta a { color: #15803d; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <span class="pill">COINGECKO LONG TAIL HACKATHON · SEEKER MOBILE APPS</span>
+      <h1>SolSeek Pulse v1.0.0 — Android Emulator &amp; FakeWallet MWA Demo</h1>
+      <p class="sub">71.86-second narrated 720p showcase recorded directly inside CI Android Emulator: Seeker Connect v0.2.0 FakeWallet MWA Authorization, Native Solana Transaction Signing, CoinGecko Onchain QR Safety Scan, and Android Push Alerts.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-release.apk" target="_blank" rel="noopener">Download Release APK (v1.0.0)</a>
+        <a class="btn" href="https://github.com/bryanphandhy/solseek-pulse" target="_blank" rel="noopener">GitHub Source Repo</a>
+        <a class="btn" href="https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-showcase-hd.mp4" download>Download 720p MP4</a>
+        <a class="btn" href="/">Zero-Key Proxy API Docs</a>
+      </div>
+    </div>
+
+    <div class="player-card">
+      <video id="demoPlayer" controls playsinline preload="metadata">
+        <source src="https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-showcase-hd.mp4" type="video/mp4" />
+        <source src="https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-emulator-demo.mp4" type="video/mp4" />
+      </video>
+      <div class="chapters">
+        <button class="ch" onclick="seekTo(0)"><strong>0:00 · 01/05</strong>Native Kotlin + CoinGecko SKR Pulse</button>
+        <button class="ch" onclick="seekTo(17)"><strong>0:17 · 02/05</strong>Seeker Connect &amp; FakeWallet Auth</button>
+        <button class="ch" onclick="seekTo(35)"><strong>0:35 · 03/05</strong>Native Sign Solana Tx (200B)</button>
+        <button class="ch" onclick="seekTo(51)"><strong>0:51 · 04/05</strong>Scan Safety Audit (JUP 100/100)</button>
+        <button class="ch" onclick="seekTo(61)"><strong>1:01 · 05/05</strong>Android System Push Notification</button>
+      </div>
+      <p class="meta">Zero CoinGecko API keys bundled in APK · All market/onchain calls routed via <a href="/api/pulse?action=spot" target="_blank" rel="noopener">/api/pulse</a> · Powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> &amp; Solana Mobile Seeker Connect.</p>
+    </div>
+  </div>
+  <script>
+    function seekTo(sec) {
+      const v = document.getElementById('demoPlayer');
+      v.currentTime = sec;
+      v.play().catch(() => {});
+    }
+  </script>
+</body>
+</html>
