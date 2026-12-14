@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolSeek Pulse Backend — Zero-Key CoinGecko Proxy for Native Seeker Android App</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; margin: 0; background: #f8fafc; color: #0f172a; }
+    .wrap { max-width: 780px; margin: 40px auto; padding: 24px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    .pill { display: inline-block; padding: 4px 10px; border-radius: 999px; background: #ecfdf5; color: #15803d; font-weight: 700; font-size: 12px; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+    ul { line-height: 1.7; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <span class="pill">SOLANA SEEKER · ZERO-KEY COINGECKO BACKEND</span>
+    <h1>SolSeek Pulse API Proxy</h1>
+    <p>Stateless edge-cached CoinGecko + GeckoTerminal + Jupiter proxy consumed by the native Android Kotlin Jetpack Compose app (<code>SolSeek Pulse</code>). Zero API keys are ever bundled in the Android APK.</p>
+    <ul>
+      <li><code>GET /api/pulse?action=spot</code> — Live CoinGecko spot prices &amp; 24h changes (SOL, SKR, USDC, BONK, JUP, WIF, NVDAx)</li>
+      <li><code>GET /api/pulse?action=scan&amp;mint=&lt;MINT&gt;</code> — Plain-English token safety &amp; pool health audit (CoinGecko Onchain + Jupiter Tokens v2)</li>
+      <li><code>GET /api/pulse?action=alerts</code> — Live long-tail Solana pool triggers (volume spikes, sharp moves &amp; xStocks spreads)</li>
+      <li><code>GET /api/pulse?action=tx&amp;payer=&lt;PUBKEY&gt;&amp;note=&lt;TEXT&gt;</code> — Builds fresh unsigned Solana Mainnet/Devnet transaction wire bytes</li>
+    </ul>
+    <p>Data powered by <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">CoinGecko API</a> &amp; Solana.</p>
+  </div>
+</body>
+</html>

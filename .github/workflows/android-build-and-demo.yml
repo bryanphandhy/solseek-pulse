@@ -1,0 +1,175 @@
+name: Build SolSeek Pulse APK & Record Real Android Emulator Wallet Flow
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-record:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Generate Release Signing Keystore & Make Gradlew Executable
+        run: |
+          chmod +x gradlew
+          keytool -genkeypair -v -keystore solseek-release.jks -alias solseek \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass solseek2026 -keypass solseek2026 \
+            -dname "CN=SolSeek Pulse, OU=Builder, O=Superteam, L=Hue, C=VN"
+
+      - name: Run Kotlin Unit Tests & Build Signed Release + Debug APKs
+        run: |
+          ./gradlew testDebugUnitTest assembleDebug assembleRelease \
+            -Pandroid.injected.signing.store.file="$PWD/solseek-release.jks" \
+            -Pandroid.injected.signing.store.password=solseek2026 \
+            -Pandroid.injected.signing.key.alias=solseek \
+            -Pandroid.injected.signing.key.password=solseek2026
+
+      - name: Rename Built APKs & Download Official FakeWallet v1 APK
+        run: |
+          mkdir -p artifacts
+          cp app/build/outputs/apk/release/app-release.apk artifacts/SolSeekPulse-v1.0.0-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/SolSeekPulse-v1.0.0-debug.apk
+          curl -fL -o artifacts/fakewallet-v1-release.apk \
+            "https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/%40solana-mobile/wallet-standard-mobile%400.7.2/fakewallet-v1-release.apk"
+          ls -lh artifacts/
+
+      - name: Check KVM Availability & Record Real Android Emulator + FakeWallet Walkthrough
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            set -e
+            adb wait-for-device
+            adb install -r artifacts/fakewallet-v1-release.apk
+            adb install -r -g artifacts/SolSeekPulse-v1.0.0-release.apk
+            adb shell settings put global window_animation_scale 1.0
+            adb shell settings put global transition_animation_scale 1.0
+
+            mkdir -p artifacts/emu_media
+            # Record video (Android screenrecord limit 180s -> run 2 clips or 1 clean ~95s full end-to-end flow!)
+            adb shell "screenrecord --size 720x1280 --bit-rate 2500000 --time-limit 95 /sdcard/solseek_demo.mp4" &
+            REC_PID=$!
+            sleep 2
+
+            # Launch SolSeek Pulse main screen
+            adb shell am start -n com.solseek_probe/.MainActivity
+            sleep 5
+            adb exec-out screencap -p > artifacts/emu_media/01_wallet_market_pulse.png
+
+            # Grant notifications permission cleanly if needed & refresh prices
+            adb shell pm grant com.solseek_probe android.permission.POST_NOTIFICATIONS || true
+
+            # Trigger Seeker Connect MWA flow with FakeWallet installed!
+            adb shell am start -n com.solseek_probe/.MainActivity
+            sleep 2
+            # Use uiautomator dump to locate exact coordinates of interactive Compose controls
+            adb shell uiautomator dump /sdcard/ui.xml >/dev/null && adb shell cat /sdcard/ui.xml > artifacts/emu_media/ui1.xml || true
+            python3 - << 'PY'
+            import re, subprocess, time, xml.etree.ElementTree as ET
+            def tap_text(substr):
+                subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], check=True)
+                xml_str = subprocess.check_output(["adb", "shell", "cat", "/sdcard/ui.xml"]).decode("utf-8", errors="replace")
+                root = ET.fromstring(xml_str)
+                for node in root.iter("node"):
+                    txt = (node.attrib.get("text") or "") + " " + (node.attrib.get("content-desc") or "")
+                    if substr.lower() in txt.lower():
+                        m = re.findall(r"\d+", node.attrib.get("bounds", ""))
+                        if len(m) == 4:
+                            x = (int(m[0]) + int(m[2])) // 2
+                            y = (int(m[1]) + int(m[3])) // 2
+                            print(f"TAPPING '{substr}' at ({x},{y}) [{txt.strip()}]")
+                            subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=True)
+                            return True
+                print(f"NOT FOUND: {substr}")
+                return False
+
+            # 1. Connect Wallet via Seeker Connect -> FakeWallet dialog / intent
+            if tap_text("Connect"):
+                time.sleep(3)
+                # If chooser or Seeker Connect dialog or FakeWallet Associate button appears, tap it!
+                for _ in range(3):
+                    subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/02_mwa_connect_dialog.png", "wb"))
+                    if tap_text("Authorize") or tap_text("Approve") or tap_text("Connect") or tap_text("Fake"):
+                        time.sleep(2)
+                    else:
+                        break
+                time.sleep(2)
+
+            # Screenshot connected wallet + live CoinGecko spot
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/03_connected_state.png", "wb"))
+
+            # 2. Test Sign Solana Tx or Sign Msg if connected
+            if tap_text("Sign Solana Tx"):
+                time.sleep(3)
+                tap_text("Approve") or tap_text("Sign") or tap_text("Authorize")
+                time.sleep(3)
+
+            # 3. Switch to Scan Safety tab & check BONK / JUP
+            tap_text("Scan Safety")
+            time.sleep(3)
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/04_scan_safety.png", "wb"))
+            tap_text("JUP")
+            time.sleep(4)
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/05_scan_jup.png", "wb"))
+
+            # 4. Switch to Push Alerts tab & fire real Android Notification
+            tap_text("Push Alerts")
+            time.sleep(3)
+            tap_text("Send Live Push Alert")
+            time.sleep(3)
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/06_push_alerts.png", "wb"))
+            # Pull down notification shade so real Android notification is visible on video!
+            subprocess.run(["adb", "shell", "cmd", "statusbar", "expand-notifications"], check=False)
+            time.sleep(4)
+            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/07_android_notification.png", "wb"))
+            subprocess.run(["adb", "shell", "cmd", "statusbar", "collapse"], check=False)
+            time.sleep(2)
+            PY
+
+            # Stop recording cleanly via SIGINT on device
+            adb shell pkill -2 screenrecord || true
+            sleep 4
+            wait $REC_PID || true
+            adb pull /sdcard/solseek_demo.mp4 artifacts/SolSeekPulse-v1.0.0-emulator-demo.mp4 || true
+            ls -lh artifacts/ artifacts/emu_media/
+
+      - name: Upload Build, APK & Emulator Video Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: solseek-pulse-release-bundle
+          path: artifacts/
+
+      - name: Publish GitHub Release v1.0.0 with Installable APK & Recorded Video
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: "SolSeek Pulse v1.0.0 — Installable Seeker Android APK + Emulator Demo"
+          body: |
+            Native Android Kotlin + Jetpack Compose app built with official **Seeker Connect v0.2.0 / MWA**, **Home-Screen Portfolio Widget**, **Live Push Alerts**, and **Zero-Key CoinGecko Backend Proxy** (`https://solseek-backend.vercel.app/`).
+            - **Installable Signed APK:** `SolSeekPulse-v1.0.0-release.apk`
+            - **Real Android Emulator + FakeWallet Walkthrough MP4:** `SolSeekPulse-v1.0.0-emulator-demo.mp4`
+          files: |
+            artifacts/SolSeekPulse-v1.0.0-release.apk
+            artifacts/SolSeekPulse-v1.0.0-debug.apk
+            artifacts/SolSeekPulse-v1.0.0-emulator-demo.mp4
