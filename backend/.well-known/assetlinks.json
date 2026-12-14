@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.solseek_probe",
+      "sha256_cert_fingerprints": [
+        "EE:72:C4:F2:39:3E:50:58:CD:59:66:AD:B8:68:01:49:CF:A5:5B:66:8D:0B:6C:63:21:E3:71:7B:D4:85:14:13"
+      ]
+    }
+  }
+]

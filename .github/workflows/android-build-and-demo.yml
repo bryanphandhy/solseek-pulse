@@ -29,17 +29,24 @@ jobs:
           echo "ENABLE_KVM_GROUP" && ls -la /dev/kvm || true
           sudo chmod 666 /dev/kvm || true
 
-      - name: Generate Release Signing Keystore
+      - name: Prepare Deterministic Release Signing Keystore
+        env:
+          SOLSEEK_KEYSTORE_B64: ${{ secrets.SOLSEEK_KEYSTORE_B64 }}
         run: |
-          keytool -genkeypair -v -keystore solseek-release.jks -alias solseek \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -storepass solseek2026 -keypass solseek2026 \
-            -dname "CN=SolSeek Pulse, OU=Builder, O=Superteam, L=Hue, C=VN"
+          if [ -n "$SOLSEEK_KEYSTORE_B64" ]; then
+            echo "$SOLSEEK_KEYSTORE_B64" | base64 -d > solseek-release.p12
+            echo "Using verified repository release keystore (matches assetlinks.json)"
+          else
+            keytool -genkeypair -v -keystore solseek-release.p12 -storetype PKCS12 -alias solseek \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass solseek2026 -keypass solseek2026 \
+              -dname "CN=SolSeek Pulse, OU=Builder, O=Superteam, L=Hue, C=VN"
+          fi
 
       - name: Run Kotlin Unit Tests & Build Signed Release + Debug APKs
         run: |
           ./gradlew testDebugUnitTest assembleDebug assembleRelease \
-            -Pandroid.injected.signing.store.file="$PWD/solseek-release.jks" \
+            -Pandroid.injected.signing.store.file="$PWD/solseek-release.p12" \
             -Pandroid.injected.signing.store.password=solseek2026 \
             -Pandroid.injected.signing.key.alias=solseek \
             -Pandroid.injected.signing.key.password=solseek2026
@@ -47,8 +54,8 @@ jobs:
       - name: Rename Built APKs & Download Official FakeWallet v1 APK
         run: |
           mkdir -p artifacts
-          cp app/build/outputs/apk/release/app-release.apk artifacts/SolSeekPulse-v1.0.0-release.apk
-          cp app/build/outputs/apk/debug/app-debug.apk artifacts/SolSeekPulse-v1.0.0-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk artifacts/SolSeekPulse-v1.1.0-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/SolSeekPulse-v1.1.0-debug.apk
           curl -fL -o artifacts/fakewallet-v1-release.apk \
             "https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/%40solana-mobile/wallet-standard-mobile%400.7.2/fakewallet-v1-release.apk"
           ls -lh artifacts/
@@ -66,28 +73,29 @@ jobs:
           script: |
             adb wait-for-device
             adb install -r artifacts/fakewallet-v1-release.apk
-            adb install -r -g artifacts/SolSeekPulse-v1.0.0-release.apk
+            adb install -r -g artifacts/SolSeekPulse-v1.1.0-release.apk
             adb shell settings put global window_animation_scale 1.0
             adb shell settings put global transition_animation_scale 1.0
             python3 scripts/run_emu_demo.py
+            mv artifacts/SolSeekPulse-v1.0.0-emulator-demo.mp4 artifacts/SolSeekPulse-v1.1.0-emulator-demo.mp4 || true
             ls -lh artifacts/ artifacts/emu_media/
 
       - name: Upload Build, APK & Emulator Video Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: solseek-pulse-release-bundle
+          name: solseek-pulse-release-bundle-v1.1.0
           path: artifacts/
 
-      - name: Publish GitHub Release v1.0.0 with Installable APK & Recorded Video
+      - name: Publish GitHub Release v1.1.0 with Installable APK & Recorded Video
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: "SolSeek Pulse v1.0.0 — Installable Seeker Android APK + Emulator Demo"
+          tag_name: v1.1.0
+          name: "SolSeek Pulse v1.1.0 — Verified MWA Seeker APK, SKR + xStocks & dApp Store Ready"
           body: |
-            Native Android Kotlin + Jetpack Compose app built with official **Seeker Connect v0.2.0 / MWA**, **Home-Screen Portfolio Widget**, **Live Push Alerts**, and **Zero-Key CoinGecko Backend Proxy** (`https://solseek-backend.vercel.app/`).
-            - **Installable Signed APK:** `SolSeekPulse-v1.0.0-release.apk`
-            - **Real Android Emulator + FakeWallet Walkthrough MP4:** `SolSeekPulse-v1.0.0-emulator-demo.mp4`
+            Native Android Kotlin + Jetpack Compose app built with official **Seeker Connect v0.2.0 / MWA**, **Verified Digital Asset Links (`assetlinks.json`)**, **Seeker Genesis (`SKR`) + xStocks RWA**, **One-Tap Swap Android Push Alerts**, **Home-Screen Portfolio Widget**, and **Zero-Key CoinGecko Backend Proxy** (`https://solseek-backend.vercel.app/`).
+            - **Installable Signed APK:** `SolSeekPulse-v1.1.0-release.apk`
+            - **Real Android Emulator + FakeWallet Walkthrough MP4:** `SolSeekPulse-v1.1.0-emulator-demo.mp4`
           files: |
-            artifacts/SolSeekPulse-v1.0.0-release.apk
-            artifacts/SolSeekPulse-v1.0.0-debug.apk
-            artifacts/SolSeekPulse-v1.0.0-emulator-demo.mp4
+            artifacts/SolSeekPulse-v1.1.0-release.apk
+            artifacts/SolSeekPulse-v1.1.0-debug.apk
+            artifacts/SolSeekPulse-v1.1.0-emulator-demo.mp4

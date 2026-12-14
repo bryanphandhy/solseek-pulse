@@ -54,6 +54,9 @@ data class WalletSnapshot(
     val pubkey: String,
     val solBalance: Double,
     val solPriceUsd: Double,
+    val skrBalance: Double = 0.0,
+    val skrPriceUsd: Double = 0.0,
+    val skrSolRatio: Double = 0.0,
     val portfolioUsd: Double,
 )
 
@@ -120,6 +123,9 @@ object SolSeekRepository {
             "jupiter-exchange-solana" to "JUP",
             "dogwifcoin" to "WIF",
             "jito-governance-token" to "JTO",
+            "nvidia-xstock" to "NVDAx",
+            "tesla-xstock" to "TSLAx",
+            "ondo-us-dollar-yield" to "USDY",
         )
         val spots = labelMap.entries.mapNotNull { (id, sym) ->
             val o = pricesObj.optJSONObject(id) ?: return@mapNotNull null
@@ -178,6 +184,9 @@ object SolSeekRepository {
             pubkey = pubkey,
             solBalance = j.optDouble("solBalance", 0.0),
             solPriceUsd = j.optDouble("solPriceUsd", 0.0),
+            skrBalance = j.optDouble("skrBalance", 0.0),
+            skrPriceUsd = j.optDouble("skrPriceUsd", 0.0),
+            skrSolRatio = j.optDouble("skrSolRatio", 0.0),
             portfolioUsd = j.optDouble("portfolioUsd", 0.0),
         )
     }
@@ -208,18 +217,28 @@ object AlertNotifier {
         }
     }
 
-    fun fireAlert(context: Context, title: String, body: String): Boolean {
+    fun fireAlert(context: Context, title: String, body: String, swapMint: String = ""): Boolean {
         ensureChannel(context)
         if (Build.VERSION.SDK_INT >= 33 &&
             ActivityCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             return false
         }
-        val intent = Intent(context, MainActivity::class.java)
+        val intent = Intent(context, MainActivity::class.java).apply {
+            if (swapMint.isNotBlank()) data = android.net.Uri.parse("solana:$swapMint")
+        }
         val pi = PendingIntent.getActivity(
             context,
             1001,
             intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val targetMint = swapMint.ifBlank { "So11111111111111111111111111111111111111112" }
+        val swapIntent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://jup.ag/swap/USDC-$targetMint"))
+        val swapPi = PendingIntent.getActivity(
+            context,
+            1002,
+            swapIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val notif = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -230,6 +249,7 @@ object AlertNotifier {
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
             .setContentIntent(pi)
+            .addAction(android.R.drawable.ic_menu_send, "Swap on Jupiter", swapPi)
             .build()
         NotificationManagerCompat.from(context).notify((System.currentTimeMillis() % 10000).toInt(), notif)
         return true

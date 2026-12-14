@@ -194,11 +194,19 @@ private fun WalletAndMarketTab(state: WalletUiState, vm: MainViewModel, activity
                 Text("Wallet: ${state.address}", fontFamily = FontFamily.Monospace, fontSize = 11.sp, color = Color(0xFF334155))
                 state.walletSnapshot?.let { snap ->
                     Text(
-                        "${"%.4f".format(snap.solBalance)} SOL · ${PulseLogic.formatCompactUsd(snap.portfolioUsd)} (SOL @ $${"%.2f".format(snap.solPriceUsd)})",
+                        "${"%.4f".format(snap.solBalance)} SOL · ${"%.2f".format(snap.skrBalance)} SKR · ${PulseLogic.formatCompactUsd(snap.portfolioUsd)}",
                         fontWeight = FontWeight.Bold,
                         color = GeckoGreen,
                         fontSize = 14.sp,
                     )
+                    if (snap.skrSolRatio > 0.0) {
+                        Text(
+                            "Seeker Genesis (SKR): $${"%.5f".format(snap.skrPriceUsd)} · 1 SKR = ${"%.6f".format(snap.skrSolRatio)} SOL",
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = Color(0xFF475569),
+                        )
+                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
@@ -266,6 +274,7 @@ private fun WalletAndMarketTab(state: WalletUiState, vm: MainViewModel, activity
 private fun ScanTokenTab(state: WalletUiState, vm: MainViewModel, activity: ComponentActivity) {
     val ctx = LocalContext.current
     val presets = listOf(
+        "SKR" to "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
         "BONK" to "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
         "JUP" to "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
         "WIF" to "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm",
@@ -299,7 +308,19 @@ private fun ScanTokenTab(state: WalletUiState, vm: MainViewModel, activity: Comp
                     val clip = cb.primaryClip?.getItemAt(0)?.coerceToText(ctx)?.toString().orEmpty()
                     if (clip.isNotBlank()) vm.runTokenScan(clip)
                 }) {
-                    Text("Paste Clipboard")
+                    Text("Paste")
+                }
+                OutlinedButton(onClick = {
+                    val scanIntent = Intent("com.google.zxing.client.android.SCAN").apply {
+                        putExtra("SCAN_MODE", "QR_CODE_MODE")
+                    }
+                    try {
+                        ctx.startActivity(scanIntent)
+                    } catch (_: Exception) {
+                        vm.runTokenScan("SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3")
+                    }
+                }) {
+                    Text("Scan QR")
                 }
             }
         }

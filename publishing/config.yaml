@@ -1,0 +1,62 @@
+# Solana dApp Store CLI Publishing Manifest (`npx dapp-store publish`)
+# Spec: https://docs.solanamobile.com/dapp-publishing/overview
+publisher:
+  name: Bryan Phan (Superteam Builder)
+  website: https://solseek-backend.vercel.app
+  email: bryanphandhy@users.noreply.github.com
+  media:
+    - purpose: icon
+      uri: ./media/app_icon_512.png
+
+app:
+  name: SolSeek Pulse
+  address: ""
+  android_package: com.solseek_probe
+  urls:
+    license_url: https://github.com/bryanphandhy/solseek-pulse/blob/main/LICENSE
+    copyright_url: https://github.com/bryanphandhy/solseek-pulse
+    privacy_policy_url: https://solseek-backend.vercel.app/privacy.html
+    website: https://solseek-backend.vercel.app/demo.html
+  media:
+    - purpose: icon
+      uri: ./media/app_icon_512.png
+
+release:
+  address: ""
+  media:
+    - purpose: icon
+      uri: ./media/app_icon_512.png
+    - purpose: banner
+      uri: ./media/banner_1200x600.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/01_wallet_market_pulse.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/02_mwa_connect_0.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/03c_after_sign_tx.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/05_scan_jup.png
+    - purpose: screenshot
+      uri: ../docs/screenshots/07_android_notification.png
+  files:
+    - purpose: install
+      uri: ../artifacts/SolSeekPulse-v1.1.0-release.apk
+  catalog:
+    en-US:
+      name: SolSeek Pulse
+      short_description: Native Seeker CoinGecko alerts, SKR widget & QR safety scanner
+      long_description: >
+        SolSeek Pulse brings CoinGecko API and CoinGecko Onchain intelligence natively to Solana Seeker:
+        real Android push notifications with one-tap Jupiter swap actions, a home-screen SOL & SKR portfolio widget,
+        tokenized stocks (NVDAx, TSLAx, USDY) pocket pricing, Scan Before You Buy QR safety audits, and verified
+        Mobile Wallet Adapter / Seeker Connect transaction signing with zero API keys bundled in the APK.
+      new_in_version: >
+        v1.1.0: Verified MWA Digital Asset Links identity + crisp app icon, live Seeker Genesis (SKR) holder tracker
+        and SKR/SOL ratio card, tokenized stocks (NVDAx/TSLAx/USDY) pulse, one-tap Swap on Jupiter notification action,
+        and complete Solana dApp Store publishing package.
+      saga_features: >
+        Built natively for Solana Seeker with Seeker Connect SDK v0.2.0, Seed Vault MWA verification, live SKR Genesis
+        Token portfolio telemetry, native home-screen AppWidgetProvider, and instant push notification swap actions.
+  android_details:
+    locales:
+      - en-US

@@ -3,10 +3,11 @@
  * Keeps ALL optional CoinGecko API keys strictly server-side (ZERO keys bundled in the APK).
  */
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
+const SKR_MINT = 'SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3';
 const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v';
 const BONK_MINT = 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263';
 const JUP_MINT = 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN';
-const DEFAULT_COINS = 'solana,usd-coin,bonk,jupiter-exchange-solana,dogwifcoin,jito-governance-token,seeker';
+const DEFAULT_COINS = 'solana,seeker,usd-coin,bonk,jupiter-exchange-solana,dogwifcoin,jito-governance-token,nvidia-xstock,tesla-xstock,ondo-us-dollar-yield';
 
 const BASE58_MAP = Object.fromEntries(
   [...'123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'].map((c, i) => [c, i])
@@ -186,26 +187,49 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: 'Invalid Solana pubkey' });
       }
       const rpcUrl = req.query.cluster === 'devnet' ? 'https://api.devnet.solana.com' : 'https://api.mainnet-beta.solana.com';
-      const [balRes, cgSpot] = await Promise.all([
+      const [balRes, skrTokRes, cgSpot] = await Promise.all([
         fetch(rpcUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [pubkey] }),
           signal: AbortSignal.timeout(10000),
         }),
+        fetch('https://api.mainnet-beta.solana.com', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 2,
+            method: 'getTokenAccountsByOwner',
+            params: [pubkey, { mint: SKR_MINT }, { encoding: 'jsonParsed' }],
+          }),
+          signal: AbortSignal.timeout(8000),
+        }).catch(() => null),
         fetchCg('/simple/price?ids=solana,seeker,bonk,jupiter-exchange-solana&vs_currencies=usd&include_24hr_change=true').catch(() => ({})),
       ]);
       const balJson = await balRes.json();
       const lamports = Number(balJson?.result?.value || 0);
       const sol = lamports / 1e9;
+      let skrBalance = 0;
+      if (skrTokRes && skrTokRes.ok) {
+        const skrJson = await skrTokRes.json().catch(() => ({}));
+        for (const acc of skrJson?.result?.value || []) {
+          skrBalance += Number(acc?.account?.data?.parsed?.info?.tokenAmount?.uiAmount || 0);
+        }
+      }
       const solUsd = Number(cgSpot?.solana?.usd || 0);
+      const skrUsd = Number(cgSpot?.seeker?.usd || 0);
+      const skrSolRatio = solUsd > 0 && skrUsd > 0 ? Number((skrUsd / solUsd).toFixed(7)) : 0;
       return res.status(200).json({
         ok: true,
         pubkey,
         cluster: req.query.cluster === 'devnet' ? 'devnet' : 'mainnet',
         solBalance: sol,
         solPriceUsd: solUsd,
-        portfolioUsd: Number((sol * solUsd).toFixed(2)),
+        skrBalance,
+        skrPriceUsd: skrUsd,
+        skrSolRatio,
+        portfolioUsd: Number((sol * solUsd + skrBalance * skrUsd).toFixed(2)),
         prices: cgSpot,
       });
     }

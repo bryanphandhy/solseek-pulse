@@ -47,7 +47,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val seekerConnect = SeekerConnect(
         SeekerConnectConfig(
-            identity = DappIdentity("SolSeek Pulse", "https://solseek-backend.vercel.app", "favicon.ico"),
+            identity = DappIdentity("SolSeek Pulse", "https://solseek-backend.vercel.app", "icon.png"),
             chain = "solana:devnet",
         ),
         MwaSeekerLink(application),
@@ -144,7 +144,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         } else {
             "Monitoring Solana Onchain pools via CoinGecko API."
         }
-        val sent = AlertNotifier.fireAlert(context, title, body)
+        val sent = AlertNotifier.fireAlert(context, title, body, hit?.mint.orEmpty())
         _uiState.update {
             it.copy(message = if (sent) "Push Notification fired: $title" else "Notification permission needed on Android 13+; alert logged in feed.")
         }
