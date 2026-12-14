@@ -64,83 +64,12 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory 2048
           disable-animations: true
           script: |
-            set -e
             adb wait-for-device
             adb install -r artifacts/fakewallet-v1-release.apk
             adb install -r -g artifacts/SolSeekPulse-v1.0.0-release.apk
             adb shell settings put global window_animation_scale 1.0
             adb shell settings put global transition_animation_scale 1.0
-
-            mkdir -p artifacts/emu_media
-            adb shell "screenrecord --size 720x1280 --bit-rate 2500000 --time-limit 95 /sdcard/solseek_demo.mp4" &
-            REC_PID=$!
-            sleep 2
-
-            adb shell am start -n com.solseek_probe/.MainActivity
-            sleep 5
-            adb exec-out screencap -p > artifacts/emu_media/01_wallet_market_pulse.png
-            adb shell pm grant com.solseek_probe android.permission.POST_NOTIFICATIONS || true
-
-            python3 - << 'PY'
-            import re, subprocess, time, xml.etree.ElementTree as ET
-
-            def tap_text(substr):
-                subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], check=True)
-                xml_str = subprocess.check_output(["adb", "shell", "cat", "/sdcard/ui.xml"]).decode("utf-8", errors="replace")
-                root = ET.fromstring(xml_str)
-                for node in root.iter("node"):
-                    txt = (node.attrib.get("text") or "") + " " + (node.attrib.get("content-desc") or "")
-                    if substr.lower() in txt.lower():
-                        m = re.findall(r"\d+", node.attrib.get("bounds", ""))
-                        if len(m) == 4:
-                            x = (int(m[0]) + int(m[2])) // 2
-                            y = (int(m[1]) + int(m[3])) // 2
-                            print(f"TAPPING '{substr}' at ({x},{y}) [{txt.strip()}]")
-                            subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=True)
-                            return True
-                print(f"NOT FOUND: {substr}")
-                return False
-
-            if tap_text("Connect"):
-                time.sleep(3)
-                for _ in range(3):
-                    subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/02_mwa_connect_dialog.png", "wb"))
-                    if tap_text("Authorize") or tap_text("Approve") or tap_text("Connect") or tap_text("Fake"):
-                        time.sleep(2)
-                    else:
-                        break
-                time.sleep(2)
-
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/03_connected_state.png", "wb"))
-
-            if tap_text("Sign Solana Tx"):
-                time.sleep(3)
-                tap_text("Approve") or tap_text("Sign") or tap_text("Authorize")
-                time.sleep(3)
-
-            tap_text("Scan Safety")
-            time.sleep(3)
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/04_scan_safety.png", "wb"))
-            tap_text("JUP")
-            time.sleep(4)
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/05_scan_jup.png", "wb"))
-
-            tap_text("Push Alerts")
-            time.sleep(3)
-            tap_text("Send Live Push Alert")
-            time.sleep(3)
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/06_push_alerts.png", "wb"))
-            subprocess.run(["adb", "shell", "cmd", "statusbar", "expand-notifications"], check=False)
-            time.sleep(4)
-            subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=open("artifacts/emu_media/07_android_notification.png", "wb"))
-            subprocess.run(["adb", "shell", "cmd", "statusbar", "collapse"], check=False)
-            time.sleep(2)
-            PY
-
-            adb shell pkill -2 screenrecord || true
-            sleep 4
-            wait $REC_PID || true
-            adb pull /sdcard/solseek_demo.mp4 artifacts/SolSeekPulse-v1.0.0-emulator-demo.mp4 || true
+            python3 scripts/run_emu_demo.py
             ls -lh artifacts/ artifacts/emu_media/
 
       - name: Upload Build, APK & Emulator Video Artifacts
