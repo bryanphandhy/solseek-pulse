@@ -6,6 +6,8 @@ import androidx.activity.ComponentActivity
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import com.funkatronics.encoders.Base58
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
@@ -35,9 +37,13 @@ data class WalletUiState(
     val trendingPools: List<TrendingPoolAlert> = emptyList(),
     val scanInput: String = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
     val scanReport: TokenScanReport? = null,
+    val swapQuote: SwapQuote? = null,
+    val quoteSolAmount: Double = 0.1,
     val walletSnapshot: WalletSnapshot? = null,
     val alertThresholdPct: Double = 5.0,
     val alertMinTvlUsd: Double = 25_000.0,
+    val backgroundMonitorEnabled: Boolean = true,
+    val lastWorkerStatus: String = "Periodic 15m WorkManager armed (NetworkType.CONNECTED)",
     val statusLog: List<String> = emptyList(),
 )
 
@@ -68,6 +74,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .launchIn(viewModelScope)
 
         viewModelScope.launch {
+            PulseWorkScheduler.schedulePeriodic(application)
+            _uiState.update { it.copy(lastWorkerStatus = PulseWorkScheduler.readLastSummary(application)) }
             seekerConnect.restore()
             refreshMarketPulse()
             runTokenScan("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
@@ -113,14 +121,91 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
         _uiState.update { it.copy(scanInput = mint, isLoading = true, message = "Scanning $mint via CoinGecko + Jupiter…") }
         try {
+            val solAmt = _uiState.value.quoteSolAmount
+            val lamports = (solAmt * 1_000_000_000.0).toLong().coerceAtLeast(1_000_000L)
             val report = withContext(Dispatchers.IO) { SolSeekRepository.scanToken(mint) }
-            _uiState.update { it.copy(scanReport = report, message = "${report.symbol}: ${report.verdict} (${report.score}/100)") }
+            val quote = withContext(Dispatchers.IO) {
+                runCatching { SolSeekRepository.fetchSwapQuote(mint, lamports) }.getOrNull()
+            }
+            _uiState.update {
+                it.copy(
+                    scanReport = report,
+                    swapQuote = quote,
+                    message = "${report.symbol}: ${report.verdict} (${report.score}/100)",
+                )
+            }
             appendLog("Scanned ${report.symbol}: ${report.verdict} (${report.score}/100, TVL ${PulseLogic.formatCompactUsd(report.tvlUsd)})")
+            if (quote != null) {
+                appendLog("Jupiter v1 Quote: ${quote.inUiAmount} SOL -> ${PulseLogic.formatTokenAmount(quote.outUiAmount)} ${quote.outputSymbol} (${quote.routes.joinToString(" -> ")})")
+            }
         } catch (e: Exception) {
             _uiState.update { it.copy(message = "Scan error: ${e.message}") }
         } finally {
             _uiState.update { it.copy(isLoading = false) }
         }
+    }
+
+    fun refreshSwapQuote(solAmount: Double) = viewModelScope.launch {
+        val mint = PulseLogic.extractMintFromQrOrUrl(_uiState.value.scanInput)
+        if (mint.isBlank()) return@launch
+        _uiState.update { it.copy(quoteSolAmount = solAmount, isLoading = true) }
+        try {
+            val lamports = (solAmount * 1_000_000_000.0).toLong().coerceAtLeast(1_000_000L)
+            val quote = withContext(Dispatchers.IO) { SolSeekRepository.fetchSwapQuote(mint, lamports) }
+            _uiState.update {
+                it.copy(
+                    swapQuote = quote,
+                    message = "Jupiter Quote: ${quote.inUiAmount} SOL -> ${PulseLogic.formatTokenAmount(quote.outUiAmount)} ${quote.outputSymbol}",
+                )
+            }
+            appendLog("Jupiter Quote: ${quote.inUiAmount} SOL -> ${PulseLogic.formatTokenAmount(quote.outUiAmount)} ${quote.outputSymbol} (${quote.routes.joinToString()})")
+        } catch (e: Exception) {
+            _uiState.update { it.copy(message = "Quote note: ${e.message}") }
+        } finally {
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    fun toggleBackgroundWorker(enabled: Boolean) {
+        val app = getApplication<Application>()
+        if (enabled) {
+            PulseWorkScheduler.schedulePeriodic(app, _uiState.value.alertThresholdPct, _uiState.value.alertMinTvlUsd)
+        } else {
+            PulseWorkScheduler.cancelPeriodic(app)
+        }
+        val status = if (enabled) "Periodic 15m WorkManager armed (NetworkType.CONNECTED)" else "Periodic WorkManager paused by user"
+        _uiState.update { it.copy(backgroundMonitorEnabled = enabled, lastWorkerStatus = status, message = status) }
+        appendLog(status)
+    }
+
+    fun runBackgroundWorkerNow() {
+        val app = getApplication<Application>()
+        val st = _uiState.value
+        val id = PulseWorkScheduler.runOnceNow(app, st.alertThresholdPct, st.alertMinTvlUsd)
+        _uiState.update { it.copy(lastWorkerStatus = "WorkManager ENQUEUED -> running CoinGecko check…", message = "WorkManager background pulse enqueued") }
+        appendLog("WorkManager OneTimeWorkRequest enqueued ($id)")
+        WorkManager.getInstance(app)
+            .getWorkInfoByIdFlow(id)
+            .onEach { info ->
+                if (info == null) return@onEach
+                when (info.state) {
+                    WorkInfo.State.SUCCEEDED -> {
+                        val summary = info.outputData.getString(PulseAlertWorker.KEY_SUMMARY)
+                            ?: PulseWorkScheduler.readLastSummary(app)
+                        _uiState.update { it.copy(lastWorkerStatus = summary, message = summary) }
+                        appendLog(summary)
+                    }
+                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                        val msg = "WorkManager state: ${info.state}"
+                        _uiState.update { it.copy(lastWorkerStatus = msg, message = msg) }
+                        appendLog(msg)
+                    }
+                    else -> {
+                        _uiState.update { it.copy(lastWorkerStatus = "WorkManager state: ${info.state}") }
+                    }
+                }
+            }
+            .launchIn(viewModelScope)
     }
 
     fun refreshWalletSnapshot(pubkey: String) = viewModelScope.launch {

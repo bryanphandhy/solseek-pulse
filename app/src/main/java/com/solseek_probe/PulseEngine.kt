@@ -60,6 +60,17 @@ data class WalletSnapshot(
     val portfolioUsd: Double,
 )
 
+data class SwapQuote(
+    val inputMint: String,
+    val outputMint: String,
+    val inUiAmount: Double,
+    val outUiAmount: Double,
+    val outputSymbol: String,
+    val priceImpactPct: Double,
+    val slippageBps: Int,
+    val routes: List<String>,
+)
+
 object PulseLogic {
     fun formatCompactUsd(v: Double): String {
         val abs = kotlin.math.abs(v)
@@ -84,6 +95,23 @@ object PulseLogic {
         if (isValidSolanaAddress(clean)) return clean
         val match = Regex("[1-9A-HJ-NP-Za-km-z]{32,44}").find(clean)
         return match?.value ?: ""
+    }
+
+    fun formatTokenAmount(v: Double): String {
+        val abs = kotlin.math.abs(v)
+        return when {
+            abs >= 1_000_000.0 -> "${"%.2f".format(abs / 1_000_000.0)}M"
+            abs >= 10_000.0 -> "${"%.1f".format(abs / 1_000.0)}K"
+            abs >= 100.0 -> "${"%.2f".format(abs)}"
+            abs >= 1.0 -> "${"%.3f".format(abs)}"
+            abs > 0.0 -> "${"%.5f".format(abs)}"
+            else -> "0"
+        }
+    }
+
+    fun formatImpactPct(pct: Double): String {
+        val clean = kotlin.math.abs(pct)
+        return if (clean < 0.01) "<0.01%" else "${"%.2f".format(clean)}%"
     }
 
     fun evaluateAlertHit(pools: List<TrendingPoolAlert>, minMovePct: Double, minTvlUsd: Double): TrendingPoolAlert? =
@@ -188,6 +216,29 @@ object SolSeekRepository {
             skrPriceUsd = j.optDouble("skrPriceUsd", 0.0),
             skrSolRatio = j.optDouble("skrSolRatio", 0.0),
             portfolioUsd = j.optDouble("portfolioUsd", 0.0),
+        )
+    }
+
+    fun fetchSwapQuote(outputMint: String, amountLamports: Long = 100_000_000L, slippageBps: Int = 50): SwapQuote {
+        val enc = URLEncoder.encode(outputMint.trim(), "UTF-8")
+        val j = getJson("$BACKEND_BASE?action=quote&outputMint=$enc&amountLamports=$amountLamports&slippageBps=$slippageBps")
+        val arr = j.optJSONArray("routes")
+        val routes = mutableListOf<String>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val r = arr.optString(i, "")
+                if (r.isNotBlank()) routes += r
+            }
+        }
+        return SwapQuote(
+            inputMint = j.optString("inputMint", "So11111111111111111111111111111111111111112"),
+            outputMint = j.optString("outputMint", outputMint),
+            inUiAmount = j.optDouble("inUiAmount", amountLamports / 1e9),
+            outUiAmount = j.optDouble("outUiAmount", 0.0),
+            outputSymbol = j.optString("outputSymbol", "SPL"),
+            priceImpactPct = j.optDouble("priceImpactPct", 0.0),
+            slippageBps = j.optInt("slippageBps", slippageBps),
+            routes = if (routes.isEmpty()) listOf("Jupiter Aggregator") else routes,
         )
     }
 

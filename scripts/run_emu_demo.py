@@ -112,20 +112,26 @@ def main() -> None:
         snap("artifacts/emu_media/03c_after_sign_tx.png")
         dump_summary("after_sign")
 
-    # 3. Scan Safety tab + JUP token check
+    # 3. Scan Safety tab + SKR token check + Live Jupiter v1 Swap Quote
     tap_text("Scan Safety", exact=True)
     time.sleep(3)
     snap("artifacts/emu_media/04_scan_safety.png")
-    tap_text("JUP", exact=True)
+    tap_text("SKR", exact=True)
     time.sleep(4)
-    snap("artifacts/emu_media/05_scan_jup.png")
+    snap("artifacts/emu_media/05_scan_skr.png")
+    subprocess.run(["adb", "shell", "input", "swipe", "500", "1600", "500", "700", "350"], check=False)
+    time.sleep(2)
+    snap("artifacts/emu_media/05b_jupiter_quote.png")
+    dump_summary("scan_jupiter_quote")
 
-    # 4. Push Alerts tab + real Android Notification
+    # 4. Push Alerts tab + real Android WorkManager Background Pulse + Notification
     tap_text("Push Alerts", exact=True)
     time.sleep(3)
-    tap_text("Send Live Push Alert", exact=True)
-    time.sleep(3)
+    if not tap_text("Run Worker Now", exact=True):
+        tap_text("Send Push Alert", exact=True)
+    time.sleep(5)
     snap("artifacts/emu_media/06_push_alerts.png")
+    dump_summary("workmanager_alerts")
     subprocess.run(["adb", "shell", "cmd", "statusbar", "expand-notifications"], check=False)
     time.sleep(3.5)
     snap("artifacts/emu_media/07_android_notification.png")

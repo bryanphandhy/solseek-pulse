@@ -51,11 +51,21 @@ jobs:
             -Pandroid.injected.signing.key.alias=solseek \
             -Pandroid.injected.signing.key.password=solseek2026
 
-      - name: Rename Built APKs & Download Official FakeWallet v1 APK
+      - name: Rename Built APKs, Binary Secret Audit & Download Official FakeWallet v1 APK
         run: |
           mkdir -p artifacts
-          cp app/build/outputs/apk/release/app-release.apk artifacts/SolSeekPulse-v1.1.0-release.apk
-          cp app/build/outputs/apk/debug/app-debug.apk artifacts/SolSeekPulse-v1.1.0-debug.apk
+          cp app/build/outputs/apk/release/app-release.apk artifacts/SolSeekPulse-v1.2.0-release.apk
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/SolSeekPulse-v1.2.0-debug.apk
+          python3 -c '
+          import re, zipfile
+          pat = re.compile(rb"(CG-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|x-cg-pro-api-key)")
+          hits = 0
+          with zipfile.ZipFile("artifacts/SolSeekPulse-v1.2.0-release.apk") as z:
+              for n in z.namelist():
+                  hits += len(pat.findall(z.read(n)))
+          print(f"APK_SECRET_SCAN_HITS={hits}")
+          assert hits == 0, f"Found {hits} secret hits in APK!"
+          '
           curl -fL -o artifacts/fakewallet-v1-release.apk \
             "https://github.com/solana-mobile/mobile-wallet-adapter/releases/download/%40solana-mobile/wallet-standard-mobile%400.7.2/fakewallet-v1-release.apk"
           ls -lh artifacts/
@@ -73,29 +83,30 @@ jobs:
           script: |
             adb wait-for-device
             adb install -r artifacts/fakewallet-v1-release.apk
-            adb install -r -g artifacts/SolSeekPulse-v1.1.0-release.apk
+            adb install -r -g artifacts/SolSeekPulse-v1.2.0-release.apk
             adb shell settings put global window_animation_scale 1.0
             adb shell settings put global transition_animation_scale 1.0
             python3 scripts/run_emu_demo.py
-            mv artifacts/SolSeekPulse-v1.0.0-emulator-demo.mp4 artifacts/SolSeekPulse-v1.1.0-emulator-demo.mp4 || true
+            mv artifacts/SolSeekPulse-v1.0.0-emulator-demo.mp4 artifacts/SolSeekPulse-v1.2.0-emulator-demo.mp4 || true
             ls -lh artifacts/ artifacts/emu_media/
 
       - name: Upload Build, APK & Emulator Video Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: solseek-pulse-release-bundle-v1.1.0
+          name: solseek-pulse-release-bundle-v1.2.0
           path: artifacts/
 
-      - name: Publish GitHub Release v1.1.0 with Installable APK & Recorded Video
+      - name: Publish GitHub Release v1.2.0 with Installable APK & Recorded Video
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.1.0
-          name: "SolSeek Pulse v1.1.0 — Verified MWA Seeker APK, SKR + xStocks & dApp Store Ready"
+          tag_name: v1.2.0
+          name: "SolSeek Pulse v1.2.0 — WorkManager Background Alerts, Live Jupiter v1 Quote & Verified MWA"
           body: |
-            Native Android Kotlin + Jetpack Compose app built with official **Seeker Connect v0.2.0 / MWA**, **Verified Digital Asset Links (`assetlinks.json`)**, **Seeker Genesis (`SKR`) + xStocks RWA**, **One-Tap Swap Android Push Alerts**, **Home-Screen Portfolio Widget**, and **Zero-Key CoinGecko Backend Proxy** (`https://solseek-backend.vercel.app/`).
-            - **Installable Signed APK:** `SolSeekPulse-v1.1.0-release.apk`
-            - **Real Android Emulator + FakeWallet Walkthrough MP4:** `SolSeekPulse-v1.1.0-emulator-demo.mp4`
+            Native Android Kotlin + Jetpack Compose app built with official **Seeker Connect v0.2.0 / MWA**, **Android WorkManager 15m Background Alert Worker (`PulseAlertWorker`)**, **Live Jupiter Swap v1 Quote & Route Preview (`SOL -> SKR/BONK/JUP`)**, **Verified Digital Asset Links (`assetlinks.json`)**, **Seeker Genesis (`SKR`) + xStocks RWA**, **One-Tap Swap Android Push Alerts**, and **Zero-Key Backend Proxy** (`https://solseek-backend.vercel.app/`).
+            - **Installable Signed APK:** `SolSeekPulse-v1.2.0-release.apk`
+            - **Real Android Emulator + WorkManager + FakeWallet Walkthrough MP4:** `SolSeekPulse-v1.2.0-emulator-demo.mp4`
           files: |
-            artifacts/SolSeekPulse-v1.1.0-release.apk
-            artifacts/SolSeekPulse-v1.1.0-debug.apk
-            artifacts/SolSeekPulse-v1.1.0-emulator-demo.mp4
+            artifacts/SolSeekPulse-v1.2.0-release.apk
+            artifacts/SolSeekPulse-v1.2.0-debug.apk
+            artifacts/SolSeekPulse-v1.2.0-emulator-demo.mp4
+            artifacts/emu_media/*.png

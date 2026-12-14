@@ -114,7 +114,7 @@ fun SolSeekApp(
                 ) {
                     Column {
                         Text("SolSeek Pulse", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
-                        Text("Seeker Native · Data by CoinGecko API", fontSize = 12.sp, color = GeckoGreen, fontWeight = FontWeight.SemiBold)
+                        Text("Seeker Native v1.2 · CoinGecko + Jupiter", fontSize = 12.sp, color = GeckoGreen, fontWeight = FontWeight.SemiBold)
                     }
                     Surface(color = SafeBg, shape = RoundedCornerShape(999.dp)) {
                         Text(
@@ -353,12 +353,75 @@ private fun ScanTokenTab(state: WalletUiState, vm: MainViewModel, activity: Comp
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = GeckoGreen),
                     ) {
-                        Text(if (state.address != null) "Sign Audit On-Chain" else "Connect Wallet")
+                        Text(if (state.address != null) "Sign Audit On-Chain" else "Connect Wallet", maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(onClick = {
-                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://jup.ag/swap/USDC-${rep.mint}")))
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://jup.ag/swap/SOL-${rep.mint}")))
                     }) {
-                        Text("Swap on Jupiter ↗")
+                        Text("Swap on Jupiter ↗", maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+        }
+    }
+
+    state.swapQuote?.let { q ->
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+            Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text("Live Jupiter v1 Swap Quote", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Surface(color = SafeBg, shape = RoundedCornerShape(999.dp)) {
+                        Text(
+                            "Zero-Key Proxy",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                            color = GeckoGreen,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0.1, 0.5, 1.0).forEach { amt ->
+                        FilterChip(
+                            selected = kotlin.math.abs(state.quoteSolAmount - amt) < 0.001,
+                            onClick = { vm.refreshSwapQuote(amt) },
+                            label = { Text("$amt SOL", maxLines = 1, softWrap = false) },
+                        )
+                    }
+                }
+                Text(
+                    "${q.inUiAmount} SOL  →  ${PulseLogic.formatTokenAmount(q.outUiAmount)} ${q.outputSymbol}",
+                    fontWeight = FontWeight.ExtraBold,
+                    fontSize = 18.sp,
+                    color = GeckoGreen,
+                    fontFamily = FontFamily.Monospace,
+                )
+                Text(
+                    "Route: ${q.routes.joinToString(" → ")} · Impact: ${PulseLogic.formatImpactPct(q.priceImpactPct)} · Slippage: ${"%.2f".format(q.slippageBps / 100.0)}%",
+                    fontSize = 12.sp,
+                    color = Color(0xFF475569),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(
+                        onClick = {
+                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://jup.ag/swap/SOL-${q.outputMint}")))
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = GeckoGreen),
+                    ) {
+                        Text("Execute on Jupiter ↗", maxLines = 1, softWrap = false)
+                    }
+                    OutlinedButton(onClick = {
+                        if (state.address != null) {
+                            vm.signSolanaMemoTx(activity, "SolSeekSwap|${q.inUiAmount}SOL->${q.outputSymbol}")
+                        } else {
+                            vm.connect(activity)
+                        }
+                    }) {
+                        Text("Sign Intent", maxLines = 1, softWrap = false)
                     }
                 }
             }
@@ -371,20 +434,52 @@ private fun AlertsAndWidgetTab(state: WalletUiState, vm: MainViewModel, activity
     val ctx = LocalContext.current
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Real Android Price & Liquidity Push Alerts", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-            Text("Threshold: |24h Move| >= ${"%.0f".format(state.alertThresholdPct)}% and TVL >= $25K", fontSize = 12.sp, color = Color(0xFF475569))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Android WorkManager & Push Alerts", fontWeight = FontWeight.Bold, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                Surface(color = SafeBg, shape = RoundedCornerShape(999.dp)) {
+                    Text(
+                        if (state.backgroundMonitorEnabled) "15m BG ON" else "BG PAUSED",
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        color = GeckoGreen,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Text("Threshold: |24h Move| >= ${"%.0f".format(state.alertThresholdPct)}% and TVL >= $25K · NetworkType.CONNECTED", fontSize = 12.sp, color = Color(0xFF475569))
+            Surface(color = Color(0xFFF8FAFC), shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    state.lastWorkerStatus,
+                    modifier = Modifier.padding(10.dp),
+                    fontSize = 11.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = Color(0xFF14532D),
+                )
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
-                    onClick = { vm.triggerPushAlert(ctx) },
+                    onClick = { vm.runBackgroundWorkerNow() },
                     colors = ButtonDefaults.buttonColors(containerColor = GeckoGreen),
                 ) {
-                    Text("Send Live Push Alert")
+                    Text("Run Worker Now", maxLines = 1, softWrap = false)
+                }
+                OutlinedButton(onClick = { vm.triggerPushAlert(ctx) }) {
+                    Text("Send Push Alert", maxLines = 1, softWrap = false)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { vm.toggleBackgroundWorker(!state.backgroundMonitorEnabled) }) {
+                    Text(if (state.backgroundMonitorEnabled) "Pause 15m BG" else "Enable 15m BG", maxLines = 1, softWrap = false)
                 }
                 OutlinedButton(onClick = {
                     if (state.address != null) vm.signSolanaMemoTx(activity, "SolSeekAlert|Armed")
                     else vm.connect(activity)
                 }) {
-                    Text("Sign Watchlist")
+                    Text("Sign Watchlist", maxLines = 1, softWrap = false)
                 }
             }
         }

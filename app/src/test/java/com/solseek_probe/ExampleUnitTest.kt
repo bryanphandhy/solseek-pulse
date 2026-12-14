@@ -35,4 +35,13 @@ class ExampleUnitTest {
         assertNotNull(hit)
         assertEquals("BONK / SOL", hit?.name)
     }
+
+    @Test
+    fun formatTokenAmount_andImpact_formatsAccurately() {
+        assertEquals("3.06M", PulseLogic.formatTokenAmount(3_060_913.0))
+        assertEquals("679.43", PulseLogic.formatTokenAmount(679.4276))
+        assertEquals("12.345", PulseLogic.formatTokenAmount(12.3452))
+        assertEquals("<0.01%", PulseLogic.formatImpactPct(0.004))
+        assertEquals("0.08%", PulseLogic.formatImpactPct(0.0827))
+    }
 }

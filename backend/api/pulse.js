@@ -234,6 +234,76 @@ export default async function handler(req, res) {
       });
     }
 
+    if (action === 'quote') {
+      const inputMint = String(req.query.inputMint || SOL_MINT).trim();
+      const outputMint = String(req.query.outputMint || SKR_MINT).trim();
+      const amount = Math.max(1_000_000, Math.min(100_000_000_000, Number(req.query.amountLamports || 100_000_000)));
+      const slippageBps = Math.max(10, Math.min(500, Number(req.query.slippageBps || 50)));
+      if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(inputMint) || !/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(outputMint)) {
+        return res.status(400).json({ ok: false, error: 'Invalid inputMint or outputMint' });
+      }
+      if (inputMint === outputMint) {
+        return res.status(200).json({
+          ok: true,
+          inputMint,
+          outputMint,
+          inUiAmount: amount / 1e9,
+          outUiAmount: amount / 1e9,
+          outputSymbol: 'SOL',
+          outputDecimals: 9,
+          priceImpactPct: 0,
+          slippageBps,
+          routes: ['Direct (Native SOL)'],
+          source: 'jupiter-v1',
+        });
+      }
+      const headers = { Accept: 'application/json', 'User-Agent': 'SolSeekPulse-Android/1.2' };
+      const [qRes, tokRes] = await Promise.all([
+        fetch(
+          `https://lite-api.jup.ag/swap/v1/quote?inputMint=${inputMint}&outputMint=${outputMint}&amount=${amount}&slippageBps=${slippageBps}`,
+          { headers, signal: AbortSignal.timeout(10000) }
+        ),
+        fetch(`https://lite-api.jup.ag/tokens/v2/search?query=${outputMint}`, {
+          headers,
+          signal: AbortSignal.timeout(8000),
+        }).catch(() => null),
+      ]);
+      if (!qRes.ok) throw new Error(`Jupiter quote HTTP ${qRes.status}`);
+      const q = await qRes.json();
+      let decimals = outputMint === BONK_MINT ? 5 : outputMint === SOL_MINT ? 9 : 6;
+      let symbol = outputMint === SKR_MINT ? 'SKR' : outputMint === BONK_MINT ? 'BONK' : outputMint === JUP_MINT ? 'JUP' : outputMint === USDC_MINT ? 'USDC' : 'SPL';
+      if (tokRes && tokRes.ok) {
+        const arr = await tokRes.json().catch(() => []);
+        const match = Array.isArray(arr) ? arr.find((t) => t.id === outputMint) || arr[0] : null;
+        if (match) {
+          if (typeof match.decimals === 'number') decimals = match.decimals;
+          if (match.symbol) symbol = match.symbol;
+        }
+      }
+      const outRaw = Number(q.outAmount || 0);
+      const outUiAmount = outRaw / Math.pow(10, decimals);
+      const routes = (q.routePlan || [])
+        .map((r) => r?.swapInfo?.label)
+        .filter(Boolean);
+      res.setHeader('Cache-Control', 'public, s-maxage=10, stale-while-revalidate=20');
+      return res.status(200).json({
+        ok: true,
+        inputMint,
+        outputMint,
+        inAmount: String(q.inAmount || amount),
+        outAmount: String(q.outAmount || '0'),
+        inUiAmount: amount / 1e9,
+        outUiAmount,
+        outputSymbol: symbol,
+        outputDecimals: decimals,
+        priceImpactPct: Number(q.priceImpactPct || 0) * 100,
+        slippageBps,
+        routes: routes.length ? [...new Set(routes)] : ['Jupiter Aggregator'],
+        source: 'jupiter-v1',
+        updatedAt: new Date().toISOString(),
+      });
+    }
+
     if (action === 'tx') {
       const payer = String(req.query.payer || '').trim();
       if (!/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(payer)) {
