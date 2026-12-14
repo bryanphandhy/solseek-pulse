@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SolSeek Pulse — Superteam Vietnam Winter Challenge Pitch Deck &amp; Race Updates Log</title>
+  <link rel="icon" href="/favicon.ico" />
+  <style>
+    :root { --bg: #f8fafc; --card: #ffffff; --ink: #0f172a; --muted: #475569; --green: #4b9c1f; --border: #e2e8f0; }
+    * { box-sizing: border-box; }
+    body { font-family: Inter, system-ui, -apple-system, sans-serif; margin: 0; background: var(--bg); color: var(--ink); line-height: 1.6; }
+    .wrap { max-width: 980px; margin: 28px auto; padding: 0 18px 60px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 24px 26px; margin-bottom: 18px; box-shadow: 0 2px 12px rgba(15,23,42,.04); }
+    .pill { display: inline-block; padding: 5px 12px; border-radius: 999px; background: #ecfdf5; color: #15803d; font-weight: 700; font-size: 12px; letter-spacing: .02em; }
+    h1 { margin: 10px 0 8px; font-size: 28px; }
+    h2 { margin: 0 0 10px; font-size: 20px; color: var(--ink); }
+    h3 { margin: 14px 0 6px; font-size: 16px; color: #15803d; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+    .box { background: #f8fafc; border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 15px; border-radius: 10px; font-weight: 700; font-size: 14px; text-decoration: none; border: 1px solid var(--border); color: var(--ink); background: #fff; }
+    .btn.primary { background: var(--green); border-color: var(--green); color: #fff; }
+    ul { margin: 8px 0; padding-left: 20px; }
+    li { margin-bottom: 6px; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; font-size: 13px; }
+    .tag { display: inline-block; background: #f1f8eb; color: #14532d; border: 1px solid #bbf7d0; border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 700; margin-right: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <span class="pill">SUPERTEAM VIETNAM · BUILD STATION: WINTER CHALLENGE (DEC 2026 – JAN 2027)</span>
+      <h1>SolSeek Pulse — Pitch Deck &amp; Public Race Updates Log</h1>
+      <p style="color:var(--muted); margin:0;">Native Android Kotlin &amp; Jetpack Compose Solana Seeker companion pairing real-time CoinGecko Onchain intelligence, Seeker Genesis (SKR) &amp; tokenized stocks (xStocks), one-tap Jupiter swap push alerts, QR safety audits, and verified Mobile Wallet Adapter signing — with <strong>0 API keys bundled in the APK</strong>.</p>
+      <div class="actions">
+        <a class="btn primary" href="https://x.com/BryanPhanMF/status/2132444053866500204" target="_blank" rel="noopener">Watch Race Update #1 (X Video)</a>
+        <a class="btn" href="https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.1.0/SolSeekPulse-v1.1.0-release.apk" target="_blank" rel="noopener">Download Signed APK v1.1.0</a>
+        <a class="btn" href="https://youtu.be/MhT6WofoLZA" target="_blank" rel="noopener">Full Seeker Demo (YouTube)</a>
+        <a class="btn" href="https://github.com/bryanphandhy/solseek-pulse" target="_blank" rel="noopener">GitHub Repo (MIT)</a>
+        <a class="btn" href="/demo.html">Interactive Player</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>1. Pitch Deck Essentials (Founder Fit · Problem &amp; Solution · Market Size)</h2>
+      <div class="grid">
+        <div class="box">
+          <h3>Founder Fit (Vietnam Solo Builder)</h3>
+          <p><strong>Minh Tri Phan, MD</strong> — Hue, Vietnam (Hue University of Medicine and Pharmacy; AI &amp; Quantitative Systems builder; 13+ peer-reviewed AI/clinical NLP publications; 2026 ASCO Merit Award). Ships end-to-end production systems across Kotlin/Android, TypeScript, Python, and Rust.</p>
+          <p style="font-size:13px; color:var(--muted);">Superteam: <a href="https://superteam.fun/earn/t/bryanphan">@bryanphan</a> · GitHub: <a href="https://github.com/bryanphandhy">bryanphandhy</a> · X: <a href="https://x.com/BryanPhanMF">@BryanPhanMF</a></p>
+        </div>
+        <div class="box">
+          <h3>Problem &amp; Solution</h3>
+          <p><strong>Problem:</strong> Mobile Solana traders miss sharp long-tail pool moves behind closed browser tabs, risk buying honeypot/active-authority SPL tokens on impulse, and face clunky web-wrapper wallet flows.</p>
+          <p><strong>Solution:</strong> A native Kotlin/Compose Seeker app delivering (1) real Android Push Alerts with one-tap <code>SWAP ON JUPITER</code> action button, (2) home-screen SOL/SKR portfolio widget, (3) Scan Before You Buy QR safety audit, and (4) verified Seeker Connect MWA signing via a zero-key edge proxy.</p>
+        </div>
+        <div class="box">
+          <h3>Market Size &amp; Distribution</h3>
+          <p><strong>Solana Mobile Seeker:</strong> 150,000+ hardware pre-orders entering the Solana dApp Store with zero-fee native distribution, plus millions of mobile-first Solana DeFi users across Vietnam &amp; Southeast Asia trading billions in monthly Jupiter/Raydium/Meteora volume.</p>
+          <p><strong>Status:</strong> Working Devnet MVP + Signed Release APK <code>v1.1.0</code> + <code>publishing/config.yaml</code> ready for Solana dApp Store submission.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. 7-Week Winter Challenge Sprint Roadmap (Dec 2026 – Jan 16, 2027)</h2>
+      <ul>
+        <li><strong>Weeks 1–2 (Completed — v1.0.0 to v1.1.0):</strong> Official <code>kotlin-compose-minimal</code> + <code>seeker-connect:0.2.0</code> scaffold, zero-key Vercel proxy (<code>solseek-backend</code>), deterministic keystore + <code>/.well-known/assetlinks.json</code> + <code>icon.png</code>, GitHub Actions Android Emulator CI with FakeWallet MWA signing, Seeker <code>SKR</code> + xStocks (<code>NVDAx</code>, <code>TSLAx</code>, <code>USDY</code>), and one-tap Jupiter swap push notifications.</li>
+        <li><strong>Weeks 3–4 (Next — v1.2.0 Mainnet Swaps &amp; Background Worker):</strong> Wire Android <code>WorkManager</code> periodic background CoinGecko pool polling + real Mainnet Jupiter Swap v1 serialized transaction signing via MWA directly inside the app.</li>
+        <li><strong>Weeks 5–6 (v1.3.0 Hardware &amp; Seeker Polish):</strong> Integrated CameraX + ML Kit in-app barcode/QR scanner, NFC tap-to-scan Solana Pay requests, and SKR holder analytics chart.</li>
+        <li><strong>Week 7 (Demo Day — Jan 16, 2027):</strong> Production Solana Mainnet release &amp; official submission to the <strong>Solana Seeker dApp Store</strong> via <code>npx dapp-store publish</code>.</li>
+      </ul>
+    </div>
+
+    <div class="card" id="race-updates">
+      <h2>3. Build Station: Winter Challenge — Public Race Updates Log</h2>
+      <div class="box">
+        <p><span class="tag">UPDATE #1</span> <strong>Date:</strong> December 14, 2026 · <strong>Stage:</strong> Working Devnet MVP (<code>v1.0.0</code> → <code>v1.1.0</code>)</p>
+        <p><strong>Topic:</strong> <em>Shipping a Native Solana Seeker App in 48 Hours — 3 Real Bugs I Hit (Compose Layout Wrap, FakeWallet MWA Identity Verification, Zero-Key APK Security) &amp; What Every Mobile Solana Builder Can Reuse.</em></p>
+        <p><strong>Public Video Link (Update #1, 1m 53s, Burned-in Subtitles):</strong> <span id="update1VideoLink"><a href="https://x.com/BryanPhanMF/status/2132444053866500204" target="_blank" rel="noopener">https://x.com/BryanPhanMF/status/2132444053866500204</a> (720p HD · Dec 14, 2026 · Tagged <code>@SuperteamVN</code> <code>@solana</code> <code>#WinterChallenge</code> <code>#RaceUpdates</code>)</span></p>
+        <ul>
+          <li><strong>Visible Progress:</strong> Real before/after Android Emulator CI screenshots from commits <code>8a9abd1</code> → <code>3a680e7</code> → <code>d2205bc</code> (fixing squished vertical <code>Ref/res/h</code> button &amp; hidden SIWS button; fixing MWA icon 404 &amp; FakeWallet header mis-tap; verifying <code>Signed Solana Tx (200 bytes)</code> + one-tap <code>SWAP ON JUPITER</code> notification action).</li>
+          <li><strong>Reusable Builder Takeaways:</strong> (1) Zero-key edge proxy + binary zip secret audit in CI (<code>APK_SECRET_SCAN_HITS=0</code>); (2) Deterministic signing keystore in GitHub Secrets matching <code>/.well-known/assetlinks.json</code> + <code>icon.png</code>; (3) Headless MWA CI testing with <code>reactivecircus/android-emulator-runner</code> + <code>fakewallet-v1-release.apk</code>; (4) Actionable Android <code>NotificationCompat.addAction</code> DeFi intents.</li>
+          <li><strong>STVN Alignment:</strong> Officially registered for Build Station: Winter Challenge (<code>Dec 2026 – Jan 16, 2027</code>) as a Hue, Vietnam solo builder; actively seeking STVN mentor feedback on Mainnet Jupiter swap signing UX, battery-safe <code>WorkManager</code> polling, and Solana dApp Store review ahead of Demo Day on Jan 16.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
