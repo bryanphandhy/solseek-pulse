@@ -7,7 +7,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewModelScope
 import androidx.work.WorkInfo
-import androidx.work.WorkManager
 import com.funkatronics.encoders.Base58
 import com.solanamobile.seekerconnect.DappIdentity
 import com.solanamobile.seekerconnect.SeekerConnect
@@ -74,8 +73,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             .launchIn(viewModelScope)
 
         viewModelScope.launch {
-            PulseWorkScheduler.schedulePeriodic(application)
-            _uiState.update { it.copy(lastWorkerStatus = PulseWorkScheduler.readLastSummary(application)) }
+            runCatching {
+                PulseWorkScheduler.schedulePeriodic(application)
+                _uiState.update { it.copy(lastWorkerStatus = PulseWorkScheduler.readLastSummary(application)) }
+            }.onFailure { err ->
+                _uiState.update { it.copy(lastWorkerStatus = "WorkManager init note: ${err.message}") }
+            }
             seekerConnect.restore()
             refreshMarketPulse()
             runTokenScan("DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263")
@@ -181,31 +184,36 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun runBackgroundWorkerNow() {
         val app = getApplication<Application>()
         val st = _uiState.value
-        val id = PulseWorkScheduler.runOnceNow(app, st.alertThresholdPct, st.alertMinTvlUsd)
-        _uiState.update { it.copy(lastWorkerStatus = "WorkManager ENQUEUED -> running CoinGecko check…", message = "WorkManager background pulse enqueued") }
-        appendLog("WorkManager OneTimeWorkRequest enqueued ($id)")
-        WorkManager.getInstance(app)
-            .getWorkInfoByIdFlow(id)
-            .onEach { info ->
-                if (info == null) return@onEach
-                when (info.state) {
-                    WorkInfo.State.SUCCEEDED -> {
-                        val summary = info.outputData.getString(PulseAlertWorker.KEY_SUMMARY)
-                            ?: PulseWorkScheduler.readLastSummary(app)
-                        _uiState.update { it.copy(lastWorkerStatus = summary, message = summary) }
-                        appendLog(summary)
-                    }
-                    WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
-                        val msg = "WorkManager state: ${info.state}"
-                        _uiState.update { it.copy(lastWorkerStatus = msg, message = msg) }
-                        appendLog(msg)
-                    }
-                    else -> {
-                        _uiState.update { it.copy(lastWorkerStatus = "WorkManager state: ${info.state}") }
+        runCatching {
+            val id = PulseWorkScheduler.runOnceNow(app, st.alertThresholdPct, st.alertMinTvlUsd)
+            _uiState.update { it.copy(lastWorkerStatus = "WorkManager ENQUEUED -> running CoinGecko check…", message = "WorkManager background pulse enqueued") }
+            appendLog("WorkManager OneTimeWorkRequest enqueued ($id)")
+            PulseWorkScheduler.workInfoFlow(app, id)
+                .onEach { info ->
+                    if (info == null) return@onEach
+                    when (info.state) {
+                        WorkInfo.State.SUCCEEDED -> {
+                            val summary = info.outputData.getString(PulseAlertWorker.KEY_SUMMARY)
+                                ?: PulseWorkScheduler.readLastSummary(app)
+                            _uiState.update { it.copy(lastWorkerStatus = summary, message = summary) }
+                            appendLog(summary)
+                        }
+                        WorkInfo.State.FAILED, WorkInfo.State.CANCELLED -> {
+                            val msg = "WorkManager state: ${info.state}"
+                            _uiState.update { it.copy(lastWorkerStatus = msg, message = msg) }
+                            appendLog(msg)
+                        }
+                        else -> {
+                            _uiState.update { it.copy(lastWorkerStatus = "WorkManager state: ${info.state}") }
+                        }
                     }
                 }
-            }
-            .launchIn(viewModelScope)
+                .launchIn(viewModelScope)
+        }.onFailure { err ->
+            val msg = "WorkManager note: ${err.message}"
+            _uiState.update { it.copy(lastWorkerStatus = msg, message = msg) }
+            appendLog(msg)
+        }
     }
 
     fun refreshWalletSnapshot(pubkey: String) = viewModelScope.launch {

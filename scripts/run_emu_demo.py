@@ -72,10 +72,16 @@ def main() -> None:
     )
     time.sleep(2)
 
+    subprocess.run(["adb", "logcat", "-c"], check=False)
     subprocess.run(["adb", "shell", "am", "start", "-n", "com.solseek_probe/.MainActivity"], check=True)
-    time.sleep(7)
+    time.sleep(8)
     snap("artifacts/emu_media/01_wallet_market_pulse.png")
     dump_summary("home")
+    home_nodes = dump_nodes()
+    if not any("SolSeek Pulse" in t for t, _, _, _ in home_nodes):
+        crash_log = subprocess.run(["adb", "logcat", "-d", "AndroidRuntime:E", "*:S"], capture_output=True, text=True).stdout
+        print("CRASH_LOGCAT:\n" + crash_log[-3000:], flush=True)
+        raise RuntimeError("SolSeek Pulse did not render on launch! See CRASH_LOGCAT above.")
 
     # 1. Connect Wallet via exact 'Connect with Seeker' button -> FakeWallet MWA flow
     if tap_text("Connect with Seeker", exact=True):

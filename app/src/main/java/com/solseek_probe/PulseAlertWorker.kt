@@ -1,6 +1,7 @@
 package com.solseek_probe
 
 import android.content.Context
+import androidx.work.Configuration
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -67,6 +68,14 @@ object PulseWorkScheduler {
     private const val PREFS = "solseek_worker_prefs"
     private const val KEY_LAST_SUMMARY = "last_summary"
 
+    private fun wm(context: Context): WorkManager {
+        val appCtx = context.applicationContext
+        if (!WorkManager.isInitialized()) {
+            runCatching { WorkManager.initialize(appCtx, Configuration.Builder().build()) }
+        }
+        return WorkManager.getInstance(appCtx)
+    }
+
     private fun networkConstraints(): Constraints = Constraints.Builder()
         .setRequiredNetworkType(NetworkType.CONNECTED)
         .build()
@@ -81,7 +90,7 @@ object PulseWorkScheduler {
                 ),
             )
             .build()
-        WorkManager.getInstance(context).enqueueUniquePeriodicWork(
+        wm(context).enqueueUniquePeriodicWork(
             PERIODIC_WORK_NAME,
             ExistingPeriodicWorkPolicy.UPDATE,
             req,
@@ -89,7 +98,7 @@ object PulseWorkScheduler {
     }
 
     fun cancelPeriodic(context: Context) {
-        WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_WORK_NAME)
+        wm(context).cancelUniqueWork(PERIODIC_WORK_NAME)
     }
 
     fun runOnceNow(context: Context, minMovePct: Double = 5.0, minTvlUsd: Double = 25_000.0): UUID {
@@ -102,9 +111,11 @@ object PulseWorkScheduler {
                 ),
             )
             .build()
-        WorkManager.getInstance(context).enqueue(req)
+        wm(context).enqueue(req)
         return req.id
     }
+
+    fun workInfoFlow(context: Context, id: UUID) = wm(context).getWorkInfoByIdFlow(id)
 
     fun saveLastSummary(context: Context, summary: String) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
