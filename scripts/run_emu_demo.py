@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automated UI & FakeWallet walkthrough inside GitHub Actions Android Emulator."""
+"""Automated UI & FakeWallet MWA walkthrough inside GitHub Actions Android Emulator."""
 import os
 import re
 import subprocess
@@ -7,22 +7,49 @@ import time
 import xml.etree.ElementTree as ET
 
 
-def tap_text(substr: str) -> bool:
+def dump_nodes():
     subprocess.run(["adb", "shell", "uiautomator", "dump", "/sdcard/ui.xml"], check=False)
     xml_str = subprocess.check_output(["adb", "shell", "cat", "/sdcard/ui.xml"], text=True, errors="replace")
     root = ET.fromstring(xml_str)
+    out = []
     for node in root.iter("node"):
-        txt = (node.attrib.get("text") or "") + " " + (node.attrib.get("content-desc") or "")
-        if substr.lower() in txt.lower():
-            m = re.findall(r"\d+", node.attrib.get("bounds", ""))
+        txt = ((node.attrib.get("text") or "") + " " + (node.attrib.get("content-desc") or "")).strip()
+        pkg = node.attrib.get("package", "")
+        clickable = node.attrib.get("clickable", "false") == "true"
+        bounds = node.attrib.get("bounds", "")
+        if txt or clickable:
+            out.append((txt, pkg, clickable, bounds))
+    return out
+
+
+def tap_text(substr: str, exact: bool = False, prefer_pkg_not: str = "") -> bool:
+    nodes = dump_nodes()
+    matches = []
+    for txt, pkg, clickable, bounds in nodes:
+        if not txt:
+            continue
+        ok = (txt.lower() == substr.lower()) if exact else (substr.lower() in txt.lower())
+        if ok:
+            m = re.findall(r"\d+", bounds)
             if len(m) == 4:
                 x = (int(m[0]) + int(m[2])) // 2
                 y = (int(m[1]) + int(m[3])) // 2
-                print(f"TAPPING '{substr}' at ({x},{y}) [{txt.strip()}]", flush=True)
-                subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=True)
-                return True
-    print(f"NOT FOUND: {substr}", flush=True)
-    return False
+                score = (2 if clickable else 0) + (2 if (prefer_pkg_not and pkg != prefer_pkg_not) else 0) + (1 if txt.lower() == substr.lower() else 0)
+                matches.append((score, x, y, txt, pkg, clickable))
+    if not matches:
+        print(f"NOT FOUND: {substr}", flush=True)
+        return False
+    matches.sort(key=lambda item: item[0], reverse=True)
+    _, x, y, txt, pkg, clickable = matches[0]
+    print(f"TAPPING '{substr}' -> '{txt}' pkg={pkg} clickable={clickable} at ({x},{y})", flush=True)
+    subprocess.run(["adb", "shell", "input", "tap", str(x), str(y)], check=True)
+    return True
+
+
+def dump_summary(label: str) -> None:
+    nodes = dump_nodes()
+    texts = [f"{t}[{p}{'*' if c else ''}]" for t, p, c, _ in nodes if t]
+    print(f"UI_TREE[{label}]: " + " | ".join(texts[:25]), flush=True)
 
 
 def snap(path: str) -> None:
@@ -31,54 +58,76 @@ def snap(path: str) -> None:
         subprocess.run(["adb", "exec-out", "screencap", "-p"], stdout=f, check=True)
 
 
+def tap_any_wallet_action() -> bool:
+    for candidate in ("Authorize", "Approve", "Sign Transaction", "Sign", "Simulate", "Confirm", "Allow", "FakeWallet", "Fake", "Connect", "OK"):
+        if tap_text(candidate, exact=(candidate == "OK"), prefer_pkg_not="com.solseek_probe"):
+            return True
+    return False
+
+
 def main() -> None:
     os.makedirs("artifacts/emu_media", exist_ok=True)
     rec = subprocess.Popen(
-        ["adb", "shell", "screenrecord", "--size", "720x1280", "--bit-rate", "2500000", "--time-limit", "95", "/sdcard/solseek_demo.mp4"]
+        ["adb", "shell", "screenrecord", "--size", "720x1280", "--bit-rate", "2500000", "--time-limit", "105", "/sdcard/solseek_demo.mp4"]
     )
     time.sleep(2)
 
     subprocess.run(["adb", "shell", "am", "start", "-n", "com.solseek_probe/.MainActivity"], check=True)
-    time.sleep(6)
+    time.sleep(7)
     snap("artifacts/emu_media/01_wallet_market_pulse.png")
+    dump_summary("home")
 
-    # 1. Connect Wallet via Seeker Connect -> FakeWallet MWA flow
-    if tap_text("Connect"):
+    # 1. Connect Wallet via exact 'Connect with Seeker' button -> FakeWallet MWA flow
+    if tap_text("Connect with Seeker", exact=True):
         time.sleep(3)
-        for i in range(4):
+        for i in range(5):
             snap(f"artifacts/emu_media/02_mwa_connect_{i}.png")
-            if tap_text("Authorize") or tap_text("Approve") or tap_text("Connect") or tap_text("Fake") or tap_text("Allow"):
+            dump_summary(f"mwa_connect_{i}")
+            nodes = dump_nodes()
+            if any("Sign Solana Tx" in t for t, _, _, _ in nodes):
+                break
+            if tap_any_wallet_action():
                 time.sleep(2.5)
             else:
                 break
-        time.sleep(2)
+        time.sleep(2.5)
 
     snap("artifacts/emu_media/03_connected_state.png")
+    dump_summary("connected")
 
     # 2. Sign Solana Tx via MWA / Seeker Connect if connected
-    if tap_text("Sign Solana Tx"):
+    if tap_text("Sign Solana Tx", exact=True):
         time.sleep(3)
-        snap("artifacts/emu_media/03b_mwa_sign_dialog.png")
-        tap_text("Approve") or tap_text("Sign") or tap_text("Authorize") or tap_text("Simulate")
-        time.sleep(3)
+        for i in range(4):
+            snap(f"artifacts/emu_media/03b_mwa_sign_dialog_{i}.png")
+            dump_summary(f"mwa_sign_{i}")
+            nodes = dump_nodes()
+            if any("Signed Solana Tx" in t for t, _, _, _ in nodes):
+                break
+            if tap_any_wallet_action():
+                time.sleep(2.5)
+            else:
+                break
+        time.sleep(2.5)
         snap("artifacts/emu_media/03c_after_sign_tx.png")
+        dump_summary("after_sign")
 
     # 3. Scan Safety tab + JUP token check
-    tap_text("Scan Safety")
+    tap_text("Scan Safety", exact=True)
     time.sleep(3)
     snap("artifacts/emu_media/04_scan_safety.png")
-    tap_text("JUP")
+    tap_text("JUP", exact=True)
     time.sleep(4)
     snap("artifacts/emu_media/05_scan_jup.png")
 
     # 4. Push Alerts tab + real Android Notification
-    tap_text("Push Alerts")
+    tap_text("Push Alerts", exact=True)
     time.sleep(3)
-    tap_text("Send Live Push Alert")
+    tap_text("Send Live Push Alert", exact=True)
     time.sleep(3)
     snap("artifacts/emu_media/06_push_alerts.png")
     subprocess.run(["adb", "shell", "cmd", "statusbar", "expand-notifications"], check=False)
-    time.sleep(4)
+    time.sleep(3.5)
     snap("artifacts/emu_media/07_android_notification.png")
     subprocess.run(["adb", "shell", "cmd", "statusbar", "collapse"], check=False)
     time.sleep(2)

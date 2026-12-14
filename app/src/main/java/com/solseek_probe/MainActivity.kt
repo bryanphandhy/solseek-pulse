@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -179,10 +180,14 @@ private fun WalletAndMarketTab(state: WalletUiState, vm: MainViewModel, activity
             Text("Seeker Connect · Mobile Wallet Adapter", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             if (state.address == null) {
                 Text("Connect Phantom, Solflare, Seed Vault, or FakeWallet via native Android MWA.", fontSize = 12.sp, color = Color(0xFF475569))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SeekerConnectButton(onClick = { vm.connect(activity) }, enabled = !state.isLoading)
-                    OutlinedButton(onClick = { vm.signInWithSolana(activity) }, enabled = !state.isLoading) {
-                        Text("SIWS")
+                    OutlinedButton(
+                        onClick = { vm.signInWithSolana(activity) },
+                        enabled = !state.isLoading,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Sign In With Solana (SIWS)", maxLines = 1, softWrap = false)
                     }
                 }
             } else {
@@ -216,10 +221,19 @@ private fun WalletAndMarketTab(state: WalletUiState, vm: MainViewModel, activity
 
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("Live CoinGecko Pocket Pulse (incl. SKR)", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                OutlinedButton(onClick = { vm.refreshMarketPulse() }, enabled = !state.isLoading) {
-                    Text("Refresh")
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    "Live CoinGecko Pocket Pulse (incl. SKR)",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(
+                    onClick = { vm.refreshMarketPulse() },
+                    enabled = !state.isLoading,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                ) {
+                    Text("Refresh", maxLines = 1, softWrap = false)
                 }
             }
             if (state.spotQuotes.isEmpty()) {
