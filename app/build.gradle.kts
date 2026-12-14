@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "com.solseek_probe"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "com.solseek_probe"

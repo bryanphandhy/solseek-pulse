@@ -24,6 +24,7 @@ jobs:
       - name: Accept Android SDK Licenses & Check Environment
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37" "build-tools;36.0.0" || true
           chmod +x gradlew
           ls -la $ANDROID_HOME/platforms || true
           echo "KVM:" && ls -la /dev/kvm || true
