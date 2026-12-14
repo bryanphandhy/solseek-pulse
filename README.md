@@ -1,11 +1,12 @@
 # SolSeek Pulse — Native Android CoinGecko & Seeker Connect App
 
 **Track:** CoinGecko *Long Tail* Hackathon — **Seeker Mobile Apps**  
-**Installable Signed Release APK (v1.0.0):** [Download SolSeekPulse-v1.0.0-release.apk](https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-release.apk) ([Release v1.0.0](https://github.com/bryanphandhy/solseek-pulse/releases/tag/v1.0.0))  
-**Narrated 720p Emulator + FakeWallet MWA Demo (72s):** https://solseek-backend.vercel.app/demo.html ([Direct HD MP4](https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.0.0/SolSeekPulse-v1.0.0-showcase-hd.mp4))  
-**Zero-Key CoinGecko Backend Proxy:** https://solseek-backend.vercel.app/ (`GET /api/pulse?action=spot|alerts|scan|wallet|tx`)  
-**Built From Official Solana Mobile Template:** `kotlin-compose-minimal` (`com.solanamobile:seeker-connect` + Mobile Wallet Adapter + Jetpack Compose)  
-**License:** MIT · **API Keys Bundled in APK:** **`0`** (Strict zero-key architecture)
+**Installable Signed Release APK (v1.1.0):** [Download SolSeekPulse-v1.1.0-release.apk](https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.1.0/SolSeekPulse-v1.1.0-release.apk) ([Release v1.1.0](https://github.com/bryanphandhy/solseek-pulse/releases/tag/v1.1.0))  
+**Narrated 720p Emulator + FakeWallet MWA Demo (77s):** https://solseek-backend.vercel.app/demo.html ([Direct HD MP4](https://github.com/bryanphandhy/solseek-pulse/releases/download/v1.1.0/SolSeekPulse-v1.1.0-showcase-hd.mp4))  
+**Zero-Key CoinGecko Backend Proxy & Verified MWA Origin:** https://solseek-backend.vercel.app/ (`/.well-known/assetlinks.json`, `/icon.png`, `/privacy.html`, `GET /api/pulse?action=spot|alerts|scan|wallet|tx`)  
+**Solana dApp Store Ready:** Complete publishing package included in [`publishing/config.yaml`](./publishing/config.yaml) (`512×512` icon, `1200×600` banner, 5 vertical screenshots, MIT license, Privacy Policy)  
+**Built From Official Solana Mobile Template:** `kotlin-compose-minimal` (`com.solanamobile:seeker-connect:0.2.0` + Mobile Wallet Adapter + Jetpack Compose)  
+**License:** MIT · **API Keys Bundled in APK:** **`0`** (Verified via binary scan)
 
 ## Real Android Emulator & FakeWallet MWA Flow Screenshots
 
