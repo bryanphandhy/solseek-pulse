@@ -114,7 +114,7 @@ fun SolSeekApp(
                 ) {
                     Column {
                         Text("SolSeek Pulse", fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
-                        Text("Seeker Native v1.2 · CoinGecko + Jupiter", fontSize = 12.sp, color = GeckoGreen, fontWeight = FontWeight.SemiBold)
+                        Text("Seeker Native v1.3 · MWA Jupiter Swap", fontSize = 12.sp, color = GeckoGreen, fontWeight = FontWeight.SemiBold)
                     }
                     Surface(color = SafeBg, shape = RoundedCornerShape(999.dp)) {
                         Text(
@@ -247,6 +247,22 @@ private fun WalletAndMarketTab(state: WalletUiState, vm: MainViewModel, activity
             if (state.spotQuotes.isEmpty()) {
                 Text("Loading live CoinGecko prices via zero-key proxy…", fontSize = 12.sp, color = Color(0xFF64748B))
             } else {
+                val solQ = state.spotQuotes.firstOrNull { it.symbol == "SOL" }
+                val skrQ = state.spotQuotes.firstOrNull { it.symbol == "SKR" }
+                if (solQ != null && skrQ != null && skrQ.priceUsd > 0.0) {
+                    val skrPerSol = PulseLogic.computeSkrPerSol(solQ.priceUsd, skrQ.priceUsd)
+                    val relPerf = PulseLogic.computeRelativePerfPct(skrQ.change24h, solQ.change24h)
+                    Surface(color = SafeBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            "SKR/SOL Analytics: 1 SOL ≈ ${PulseLogic.formatTokenAmount(skrPerSol)} SKR · 24h Rel: ${"%+.2f".format(relPerf)}%",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF14532D),
+                        )
+                    }
+                }
                 state.spotQuotes.forEach { q ->
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(q.symbol, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
@@ -405,23 +421,36 @@ private fun ScanTokenTab(state: WalletUiState, vm: MainViewModel, activity: Comp
                     fontSize = 12.sp,
                     color = Color(0xFF475569),
                 )
+                state.lastSwapTxSummary?.let { sum ->
+                    Surface(color = SafeBg, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            sum,
+                            modifier = Modifier.padding(8.dp),
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF14532D),
+                        )
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
                         onClick = {
-                            ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://jup.ag/swap/SOL-${q.outputMint}")))
+                            if (state.address != null) {
+                                vm.signJupiterSwapTx(activity, q.outputMint, state.quoteSolAmount)
+                            } else {
+                                vm.connect(activity)
+                            }
                         },
+                        enabled = !state.isLoading,
                         colors = ButtonDefaults.buttonColors(containerColor = GeckoGreen),
                     ) {
-                        Text("Execute on Jupiter ↗", maxLines = 1, softWrap = false)
+                        Text("Sign Swap Tx (MWA)", maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(onClick = {
-                        if (state.address != null) {
-                            vm.signSolanaMemoTx(activity, "SolSeekSwap|${q.inUiAmount}SOL->${q.outputSymbol}")
-                        } else {
-                            vm.connect(activity)
-                        }
+                        ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://jup.ag/swap/SOL-${q.outputMint}")))
                     }) {
-                        Text("Sign Intent", maxLines = 1, softWrap = false)
+                        Text("Jupiter ↗", maxLines = 1, softWrap = false)
                     }
                 }
             }

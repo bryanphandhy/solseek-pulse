@@ -44,4 +44,11 @@ class ExampleUnitTest {
         assertEquals("<0.01%", PulseLogic.formatImpactPct(0.004))
         assertEquals("0.08%", PulseLogic.formatImpactPct(0.0827))
     }
+
+    @Test
+    fun computeSkrPerSol_andRelativePerf_isAccurate() {
+        assertEquals(6600.0, PulseLogic.computeSkrPerSol(66.0, 0.01), 0.01)
+        assertEquals(0.0, PulseLogic.computeSkrPerSol(66.0, 0.0), 0.0001)
+        assertEquals(1.75, PulseLogic.computeRelativePerfPct(2.25, 0.50), 0.001)
+    }
 }

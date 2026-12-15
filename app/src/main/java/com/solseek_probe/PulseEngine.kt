@@ -71,6 +71,15 @@ data class SwapQuote(
     val routes: List<String>,
 )
 
+data class SwapTxBundle(
+    val txBytes: ByteArray,
+    val outUiAmount: Double,
+    val outputSymbol: String,
+    val routes: List<String>,
+    val lastValidBlockHeight: Long,
+    val prioritizationFeeLamports: Long,
+)
+
 object PulseLogic {
     fun formatCompactUsd(v: Double): String {
         val abs = kotlin.math.abs(v)
@@ -113,6 +122,12 @@ object PulseLogic {
         val clean = kotlin.math.abs(pct)
         return if (clean < 0.01) "<0.01%" else "${"%.2f".format(clean)}%"
     }
+
+    fun computeSkrPerSol(solUsd: Double, skrUsd: Double): Double =
+        if (solUsd > 0.0 && skrUsd > 0.0) solUsd / skrUsd else 0.0
+
+    fun computeRelativePerfPct(assetChange24h: Double, solChange24h: Double): Double =
+        assetChange24h - solChange24h
 
     fun evaluateAlertHit(pools: List<TrendingPoolAlert>, minMovePct: Double, minTvlUsd: Double): TrendingPoolAlert? =
         pools.firstOrNull { kotlin.math.abs(it.chg24hPct) >= minMovePct && it.tvlUsd >= minTvlUsd }
@@ -239,6 +254,34 @@ object SolSeekRepository {
             priceImpactPct = j.optDouble("priceImpactPct", 0.0),
             slippageBps = j.optInt("slippageBps", slippageBps),
             routes = if (routes.isEmpty()) listOf("Jupiter Aggregator") else routes,
+        )
+    }
+
+    fun buildJupiterSwapTx(
+        userPubkey: String,
+        outputMint: String,
+        amountLamports: Long = 100_000_000L,
+        slippageBps: Int = 50,
+    ): SwapTxBundle {
+        val pEnc = URLEncoder.encode(userPubkey.trim(), "UTF-8")
+        val mEnc = URLEncoder.encode(outputMint.trim(), "UTF-8")
+        val j = getJson("$BACKEND_BASE?action=swap_tx&userPublicKey=$pEnc&outputMint=$mEnc&amountLamports=$amountLamports&slippageBps=$slippageBps")
+        val b64 = j.getString("txBase64")
+        val arr = j.optJSONArray("routes")
+        val routes = mutableListOf<String>()
+        if (arr != null) {
+            for (i in 0 until arr.length()) {
+                val r = arr.optString(i, "")
+                if (r.isNotBlank()) routes += r
+            }
+        }
+        return SwapTxBundle(
+            txBytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT),
+            outUiAmount = j.optDouble("outUiAmount", 0.0),
+            outputSymbol = j.optString("outputSymbol", "SPL"),
+            routes = if (routes.isEmpty()) listOf("Jupiter Aggregator") else routes,
+            lastValidBlockHeight = j.optLong("lastValidBlockHeight", 0L),
+            prioritizationFeeLamports = j.optLong("prioritizationFeeLamports", 0L),
         )
     }
 

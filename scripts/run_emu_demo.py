@@ -118,7 +118,7 @@ def main() -> None:
         snap("artifacts/emu_media/03c_after_sign_tx.png")
         dump_summary("after_sign")
 
-    # 3. Scan Safety tab + SKR token check + Live Jupiter v1 Swap Quote
+    # 3. Scan Safety tab + SKR token check + Live Jupiter v1 Swap Quote + Real MWA Swap Tx Signing
     tap_text("Scan Safety", exact=True)
     time.sleep(3)
     snap("artifacts/emu_media/04_scan_safety.png")
@@ -129,6 +129,19 @@ def main() -> None:
     time.sleep(2)
     snap("artifacts/emu_media/05b_jupiter_quote.png")
     dump_summary("scan_jupiter_quote")
+    if tap_text("Sign Swap Tx (MWA)", exact=True):
+        time.sleep(3)
+        for i in range(4):
+            nodes = dump_nodes()
+            if any("Signed Jupiter Swap Tx" in t for t, _, _, _ in nodes):
+                break
+            if tap_any_wallet_action():
+                time.sleep(2.5)
+            else:
+                break
+        time.sleep(2.5)
+        snap("artifacts/emu_media/05c_signed_jupiter_swap.png")
+        dump_summary("after_jupiter_swap_sign")
 
     # 4. Push Alerts tab + real Android WorkManager Background Pulse + Notification
     tap_text("Push Alerts", exact=True)

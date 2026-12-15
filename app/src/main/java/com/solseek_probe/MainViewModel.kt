@@ -37,6 +37,7 @@ data class WalletUiState(
     val scanInput: String = "DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263",
     val scanReport: TokenScanReport? = null,
     val swapQuote: SwapQuote? = null,
+    val lastSwapTxSummary: String? = null,
     val quoteSolAmount: Double = 0.1,
     val walletSnapshot: WalletSnapshot? = null,
     val alertThresholdPct: Double = 5.0,
@@ -277,6 +278,20 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val sigPreview = Base58.encodeToString(signedBytes.take(16).toByteArray())
             _uiState.update { it.copy(lastTxSignature = sigPreview) }
             "Signed Solana Tx (${signedBytes.size} bytes) via MWA / Seeker Connect!"
+        }
+    }
+
+    fun signJupiterSwapTx(host: ComponentActivity, outputMint: String, solAmount: Double) = host.lifecycleScope.launch {
+        perform("signJupiterSwap") {
+            val address = checkNotNull(_uiState.value.address) { "Connect wallet first" }
+            val lamports = (solAmount * 1_000_000_000.0).toLong().coerceAtLeast(1_000_000L)
+            val bundle = withContext(Dispatchers.IO) {
+                SolSeekRepository.buildJupiterSwapTx(address, outputMint, lamports)
+            }
+            val signedBytes = seekerConnect.signTransactions(host, listOf(bundle.txBytes)).single()
+            val summary = "Signed Jupiter Swap Tx (${signedBytes.size}B): $solAmount SOL → ${PulseLogic.formatTokenAmount(bundle.outUiAmount)} ${bundle.outputSymbol} (${bundle.routes.joinToString()})"
+            _uiState.update { it.copy(lastSwapTxSummary = summary, lastTxSignature = Base58.encodeToString(signedBytes.take(16).toByteArray())) }
+            summary
         }
     }
 
